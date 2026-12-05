@@ -1,6 +1,7 @@
 package com.gtl.enhancedcore.common.assembly;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gtl.enhancedcore.common.recipe.iv.IvBufferRegistry;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +18,10 @@ import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferPart
 
 /** A dimension-local inventory of known machines, retained while their chunks are unloaded. */
 public final class AssemblyManagerIndex extends SavedData {
+    /**
+     * ADD 3.6 的超级样板缓冲 id。ADD 3.3 没有这个方块，所以它<b>不再</b>是唯一判定标准
+     * （见 {@link #isTarget}）；保留常量只为不破坏可能引用它的外部兼容层。
+     */
     public static final ResourceLocation TARGET = new ResourceLocation("gtladditions", "me_super_pattern_buffer");
     private final Map<BlockPos, String> targets = new HashMap<>();
     private long revision;
@@ -28,8 +33,17 @@ public final class AssemblyManagerIndex extends SavedData {
                 AssemblyManagerIndex::new, "gtl_enhancedcore_assembly_manager");
     }
 
+    /**
+     * 哪些机器算「总成」。
+     *
+     * <p>原先写死 {@link #TARGET}（ADD 3.6 的 me_super_pattern_buffer），在 ADD 3.3 上该方块不存在、
+     * 判定恒为 false，总成管理器一个总成都认不出来。现在改为认<b>已登记的 IV 样板缓冲</b>：
+     * gtlmodular 的超级样板总成由它自己的 EnhcoreIvBufferRegistration 登记进来，以后任何模组
+     * 登记的缓冲也自动被认；未登记的普通 gtlcore ME 样板缓冲仍然不算总成，避免传送名单被普通缓冲淹没。
+     */
     public static boolean isTarget(MetaMachine machine) {
-        return machine instanceof MEPatternBufferPartMachineBase && TARGET.equals(machine.getDefinition().getId());
+        return machine instanceof MEPatternBufferPartMachineBase
+                && IvBufferRegistry.contains(machine.getDefinition().getId());
     }
 
     /** Called after load and name changes, independently of multiblock formation. */

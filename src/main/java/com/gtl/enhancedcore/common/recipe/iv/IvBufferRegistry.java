@@ -17,6 +17,9 @@ import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferPart
 public final class IvBufferRegistry {
     private static final Set<ResourceLocation> BLOCKS = ConcurrentHashMap.newKeySet();
     static {
+        // ADD 3.6 的超级样板缓冲：装了 ADD 3.6 时它就是原生 IV 缓冲，必须预登记。
+        // 装 ADD 3.3 时这个方块不存在，本条只是死数据——predicate() 会把取不到方块的 id 过滤掉，
+        // 不影响结构判定；不要删，删了会让 ADD 3.6 组合丢掉原生 IV 缓冲（mods.toml 允许 [3.3,)）。
         BLOCKS.add(new ResourceLocation("gtladditions", "me_super_pattern_buffer"));
     }
 

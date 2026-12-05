@@ -6,7 +6,6 @@ import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
-import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
@@ -47,7 +46,6 @@ public final class IdleRecipeSearchChecks {
             idleAndNoise();
             invalidation();
             fuelAndPaidWork();
-            mutableSubclass();
             isolatedOrderEngines();
             result.put("status", "PASS");
         } catch (Throwable error) {
@@ -127,25 +125,7 @@ public final class IdleRecipeSearchChecks {
         }
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private void mutableSubclass() throws Exception {
-        var f = StellarIvGuiChecks.fixture("gtceu:mage_assembler", false, false, -1);
-        try {
-            detachParts(f.machine());
-            check(f.machine().getParts().isEmpty()
-                            && !com.gtl.enhancedcore.common.recipe.iv.IvMachineScope.crossRecipeEnabled(f.machine()),
-                    "ADD subclass fixture has no warehouse membership and executes ordinary serverTick");
-            var logic = new MutableProbe(f.machine());
-            for (boolean mode : List.of(false, true)) {
-                logic.setUseMultipleRecipes(mode); logic.resetRecipeLogic(); logic.searches = 0;
-                for (int tick = 0; tick < 1200; tick++) {
-                    clock(f.machine(), tick);
-                    logic.updateTickSubscription(); logic.serverTick();
-                }
-                check(logic.searches == 60, "ADD MutableRecipesLogic virtual search override mode=" + mode + " receives exactly 60/1200 calls: " + logic.searches);
-            }
-        } finally { for (var holder : f.holders()) holder.setLevel(null); }
-    }
+    // mutableSubclass() 已移除：ADD 3.3 没有 MutableRecipesLogic（虚拟搜索 override 与多配方模式开关是 3.6 定制内容）。
 
     private void check(boolean valid, String message) { if (!valid) throw new AssertionError(message); checks.add(message); }
 
@@ -164,7 +144,8 @@ public final class IdleRecipeSearchChecks {
                 state.owner = com.gtl.enhancedcore.common.recipe.iv.IvBuffers.ownerKey(machine);
                 ((com.gtl.enhancedcore.mixin.gtceu.MultiblockPartControllerPositionsAccessor) buffer)
                         .enhancedcore$getControllerPositions().add(machine.getPos());
-                boolean custom = logic instanceof com.gtl.enhancedcore.common.recipe.iv.IvRecipeLogic;
+                // 5.4.9 起没有自有 IvRecipeLogic，IV 机器一律走原生 RecipeLogic + IvNativeAccess 引擎。
+                boolean custom = false;
                 Object engine = custom ? logic : ((com.gtl.enhancedcore.common.recipe.iv.IvNativeAccess) logic).iv$engine();
                 Object polling = read(engine, "idlePolling");
                 int fullTicks = 0, published = 0;
@@ -307,10 +288,4 @@ public final class IdleRecipeSearchChecks {
         void paid(Status state) { lastRecipe = sample; duration = 10000; progress = 0; setStatus(state); }
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static final class MutableProbe extends MutableRecipesLogic {
-        int searches;
-        MutableProbe(com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine machine) { super(machine); }
-        @Override public void findAndHandleRecipe() { searches++; recipeDirty = false; lastFailedMatches = null; }
-    }
 }

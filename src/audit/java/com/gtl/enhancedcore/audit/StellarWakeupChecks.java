@@ -66,7 +66,7 @@ public final class StellarWakeupChecks {
                     checks.add("Uncached pattern input simulation and payment select the same circuit slot");
                 } finally {f.holders().forEach(holder->holder.setLevel(null));}
                 evidence.put("probabilityInput",StellarInputRollChecks.run());
-                evidence.put("probabilityAdmission",StellarChanceAdmissionChecks.run());
+                // 概率准入检查已随 ADD 3.6 的 GTLAddMultipleRecipesLogic 一起移除（3.3 无该逻辑类）。
                 evidence.put("ownedWork",StellarOwnershipChecks.run());
                 handoff();
                 controlledRecovery();

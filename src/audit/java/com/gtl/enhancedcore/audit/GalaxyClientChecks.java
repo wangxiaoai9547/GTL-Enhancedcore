@@ -181,11 +181,11 @@ public final class GalaxyClientChecks {
         machine.hatch=hatch;hatch.linked=true;
         check(com.gtl.enhancedcore.common.machine.galaxy.GalaxyLinks.active(machine),"Loaded-port resolver accepts an active source without an IV whitelist entry");
         Object mutable=null;
+        // ADD 3.3 只剩 gtlcore 与 ADD 自己的 MultipleRecipesLogic；MutableRecipesLogic /
+        // GTLAddMultipleRecipesLogic 是 3.6 定制内容，已不存在。
         for(String name:List.of("org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic",
-                "com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic",
-                "com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleRecipesLogic")) {
+                "com.gtladd.gtladditions.api.machine.logic.MultipleRecipesLogic")) {
             Class<?> type=Class.forName(name);Object logic=unsafe.allocateInstance(type);setProbeOwner(logic,machine);
-            if(name.contains("MutableRecipesLogic"))mutable=logic;
             for(String handler:List.of("galaxy$capacity","galaxy$wirelessCapacity","galaxy$budget")) {
                 var method=Arrays.stream(type.getDeclaredMethods()).filter(m->m.getName().contains(handler) && Arrays.equals(m.getParameterTypes(),new Class<?>[]{long.class})).findFirst();
                 if(method.isEmpty())continue;
@@ -195,53 +195,15 @@ public final class GalaxyClientChecks {
                 check((Long)method.get().invoke(logic,17L)==17L,"Disconnected budget preserves original: "+type.getSimpleName()+" / "+handler);
                 hatch.linked=true;
             }
-            if(!name.endsWith("MultipleRecipesLogic") || name.contains("gtladditions")) {
-                var getter=type.getMethod("getMultipleThreads");
-                check((Integer)getter.invoke(logic)==Integer.MAX_VALUE,"Active target grants unlimited threads: "+type.getSimpleName());
-                hatch.linked=false;
-                int original=(Integer)getter.invoke(logic);
-                hatch.linked=true;
-                check((Integer)getter.invoke(logic)==Integer.MAX_VALUE && original < Integer.MAX_VALUE,
-                        "Reconnecting target restores unlimited thread capacity: "+type.getSimpleName());
-                for(int count:List.of(0,63)) {
-                    arrays.setInt(hatch.station,count);
-                    check((Integer)getter.invoke(logic)==original+10_000,
-                            "Incomplete array count adds exactly 10,000 threads: "+type.getSimpleName()+" arrays="+count);
-                }
-                arrays.setInt(hatch.station,64);
-                for(String handler:List.of("galaxy$capacity","galaxy$wirelessCapacity","galaxy$budget")) {
-                    var method=Arrays.stream(type.getDeclaredMethods()).filter(m->m.getName().contains(handler) && Arrays.equals(m.getParameterTypes(),new Class<?>[]{long.class})).findFirst();
-                    if(method.isEmpty())continue;
-                    method.get().setAccessible(true);
-                    arrays.setInt(hatch.station,0);
-                    check((Long)method.get().invoke(logic,17L)==17L,"ADD computed ordinary budget is not enhanced twice: "+type.getSimpleName()+" / "+handler);
-                    arrays.setInt(hatch.station,64);
-                }
-                if(name.endsWith("GTLAddMultipleRecipesLogic")) {
-                    var logicField=com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine.class.getDeclaredField("recipeLogic");
-                    logicField.setAccessible(true);logicField.set(machine,logic);
-                    check(com.gtl.enhancedcore.common.recipe.iv.IvMachineScope.threads(machine)==Integer.MAX_VALUE,"GUI/Jade thread projection uses target capacity once");
-                    machine.nativeGuard=true;
-                    check((Integer)getter.invoke(logic)==Integer.MAX_VALUE,"IV early-return guard still receives target capacity");
-                    hatch.linked=false;
-                    check((Integer)getter.invoke(logic)==1,"Disconnected IV guard preserves single recipe thread");
-                    hatch.linked=true;machine.nativeGuard=false;
-                }
-            }
+            // 「getMultipleThreads / 10,000 线程叠加 / IV 早退守卫」这一整段已移除：
+            // ADD 3.3 与 gtlcore fix5 的多配方逻辑都没有 getMultipleThreads()，线程口径改由 IvMachineScope 统一提供。
             check(!com.gtl.enhancedcore.common.recipe.GalaxyRecipeBatch.applicable((com.gregtechceu.gtceu.api.machine.trait.RecipeLogic)logic),"Existing multi-recipe engine cannot enter ordinary re-batching: "+type.getSimpleName());
         }
         var ordinary=(com.gregtechceu.gtceu.api.machine.trait.RecipeLogic)unsafe.allocateInstance(com.gregtechceu.gtceu.api.machine.trait.RecipeLogic.class);setProbeOwner(ordinary,machine);
         check(com.gtl.enhancedcore.common.recipe.GalaxyRecipeBatch.applicable(ordinary),"Ordinary electric multi receives batch fallback");
-        Class<?> type=mutable.getClass();
-        var start=Arrays.stream(type.getDeclaredMethods()).filter(m->m.getName().contains("galaxy$startMode")).findFirst().orElseThrow();start.setAccessible(true);
-        var paid=Arrays.stream(type.getDeclaredMethods()).filter(m->m.getName().contains("galaxy$paidMode")).findFirst().orElseThrow();paid.setAccessible(true);
-        check((Boolean)start.invoke(mutable,false),"Live link enables temporary ADD mode");
-        hatch.linked=false;
-        check((Boolean)paid.invoke(mutable,false),"Disconnect keeps paid batch in its original state machine");
-        var restore=Arrays.stream(type.getDeclaredMethods()).filter(m->m.getName().contains("galaxy$restoreAfterPaidBatch")).findFirst().orElseThrow();restore.setAccessible(true);
-        var callback=new org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<com.gregtechceu.gtceu.api.recipe.GTRecipe>("probe",true);
-        restore.invoke(mutable,callback);
-        check(callback.isCancelled() && !(Boolean)paid.invoke(mutable,false),"After paid batch, disconnected ADD mode restores the original setting");
+        // 尾部「实时连接临时开启 ADD 多配方模式 / 付费批次后恢复」一段已移除：
+        // galaxy$startMode / galaxy$paidMode / galaxy$restoreAfterPaidBatch 是挂在 ADD 3.6
+        // MutableRecipesLogic 上的 mixin，5.4.9 已随该类一起删除。
     }
     private static boolean threadMixinInHierarchy(Class<?> type) {
         for(;type!=null;type=type.getSuperclass())
@@ -257,7 +219,9 @@ public final class GalaxyClientChecks {
             }
         }
     }
-    private static final class ProbeMachine extends com.gtladd.gtladditions.api.machine.multiblock.GTLAddWorkableElectricMultipleRecipesMachine {
+    // ADD 3.3 没有 GTLAddWorkableElectricMultipleRecipesMachine，对应基类是 api.machine.MultipleRecipesMachine
+    // （它继承 gtlcore 的 WorkableElectricMultipleRecipesMachine，仍是 WorkableElectricMultiblockMachine）。
+    private static final class ProbeMachine extends com.gtladd.gtladditions.api.machine.MultipleRecipesMachine {
         ProbeHatch hatch;
         boolean nativeGuard;
         private ProbeMachine(com.gregtechceu.gtceu.api.machine.IMachineBlockEntity holder){super(holder);}

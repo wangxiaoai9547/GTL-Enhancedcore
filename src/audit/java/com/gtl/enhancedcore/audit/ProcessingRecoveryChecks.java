@@ -16,6 +16,7 @@ import com.gtl.enhancedcore.GTLEnhancedcore;
 import com.gtl.enhancedcore.common.machine.GTLEnhancedcoreMachines;
 import com.gtl.enhancedcore.common.machine.IndustrialSteamPlatformMachine;
 import com.gtl.enhancedcore.common.recipe.MachineDiagnostics;
+import com.gtl.enhancedcore.common.recipe.iv.IvMachineScope;
 import com.lowdragmc.lowdraglib.misc.ItemTransferList;
 import com.lowdragmc.lowdraglib.side.item.IItemTransfer;
 import java.lang.reflect.Field;
@@ -261,7 +262,8 @@ public final class ProcessingRecoveryChecks {
                 fixture.machine().setWorkingEnabled(false);
                 continue;
             }
-            check(((com.gtl.enhancedcore.common.recipe.ThreadLimitedRecipeLogic) fixture.machine().getRecipeLogic()).getMultipleThreads() >= 2,
+            // 5.4.9 起线程上限不再由自有 ThreadLimitedRecipeLogic 暴露，统一走 IvMachineScope。
+            check(IvMachineScope.threads(fixture.machine()) >= 2,
                     "Combined admission needs at least two actual recipe threads");
             for (int slot = 0; slot < fixture.output().getSlots(); slot++)
                 fixture.output().setStackInSlot(slot, new ItemStack(Items.STONE, 64));

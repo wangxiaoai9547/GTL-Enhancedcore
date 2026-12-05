@@ -64,8 +64,7 @@ public final class RequestedStructureClientChecks {
             } else {
                 try { LanthanideRecipeRuntimeChecks.run(checks); }
                 catch (Throwable failure) { failures.add("lanthanide recipes: " + failure); failure.printStackTrace(); }
-                try { CelestialEffectAnchorChecks.run(checks); }
-                catch (Throwable failure) { failures.add("celestial anchors: " + failure); failure.printStackTrace(); }
+                // 天体特效锚点检查已随 ADD 3.6 的 ArcanicAstrograph / CommonUtils 一起移除。
                 finish(failures.isEmpty() ? null : new AssertionError(String.join("; ", failures)));
             }
         } catch (Throwable failure) { failure.printStackTrace(); finish(failure); }

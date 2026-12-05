@@ -8,9 +8,7 @@ import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
-import com.gtladd.gtladditions.api.client.scene.PartKey;
-import com.gtladd.gtladditions.api.client.scene.SceneRendering;
-import com.gtladd.gtladditions.client.render.scene.SceneFrameState;
+import com.gtl.enhancedcore.client.renderer.scene.SceneRendering;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.file.*;
 import java.util.*;
@@ -46,7 +44,6 @@ public final class AstrographWorldClientChecks {
     private Class<?> iris;
     private GLDebugMessageCallback callback;
     private Map<String,Object> row;
-    private List<PartKey> sceneKeys = List.of();
     private java.util.concurrent.CompletableFuture<Void> reload;
     public AstrographWorldClientChecks(){ MinecraftForge.EVENT_BUS.addListener(this::tick); MinecraftForge.EVENT_BUS.addListener(this::render); }
 
@@ -98,12 +95,7 @@ public final class AstrographWorldClientChecks {
                     if(scenario>=0){
                         try(var image=Screenshot.takeScreenshot(mc.getMainRenderTarget())){image.writeToFile(dir.resolve("world-"+scenario+".png"));}
                         row.put("frames",frames);row.put("glErrors",glErrors);row.put("afterFrame",snapshot());
-                        var outcomes = new LinkedHashMap<Integer, String>();
-                        for (var key : sceneKeys) {
-                            var outcome = SceneRendering.lastOutcome(key);
-                            if (outcome != null) outcomes.put(key.getPart(), outcome.name());
-                        }
-                        row.put("astrographSceneOutcomes", outcomes);
+                        // 我们自建的场景合成器不暴露「上一帧各 key 的提交结果」，原 outcomes 记录已移除。
                     }
                     if(++scenario>=16){finish(null);return;}
                     int group=scenario/4,step=scenario%4;
@@ -116,7 +108,7 @@ public final class AstrographWorldClientChecks {
                     var uuid=mc.player.getUUID();mc.getSingleplayerServer().execute(()->{var p=mc.getSingleplayerServer().getPlayerList().getPlayer(uuid);p.getAbilities().flying=true;p.onUpdateAbilities();p.connection.teleport(x,y,z,143.13F,18);mc.getSingleplayerServer().overworld().setDayTime(6000);});
                     row=new LinkedHashMap<>();row.put("scenario",scenario);row.put("resourcesReloaded",group==3);row.put("shadersEnabled",group==1);row.put("effectEnabled",enabled);row.put("cameraDistance",distance);
                     var manager=iris.getMethod("getPipelineManager").invoke(null);var pipeline=manager.getClass().getMethod("getPipelineNullable").invoke(manager);
-                    row.put("pipeline",pipeline==null?"null":pipeline.getClass().getName());rows.add(row);ticks=0;frames=0;sceneKeys=List.of();
+                    row.put("pipeline",pipeline==null?"null":pipeline.getClass().getName());rows.add(row);ticks=0;frames=0;
                 }
                 ticks++;
             }
@@ -127,17 +119,13 @@ public final class AstrographWorldClientChecks {
         try{
             var mc=Minecraft.getInstance();var logic=machine.getRecipeLogic();
             set(RecipeLogic.class,logic,"isActive",enabled);set(RecipeLogic.class,logic,"status",enabled?RecipeLogic.Status.WORKING:RecipeLogic.Status.IDLE);
-            if (!(SceneRendering.frame() instanceof SceneFrameState frame)) return;
+            // ADD 3.3 没有场景合成器，这里校验我们自建的 SceneRendering 在该阶段已开帧。
+            if (SceneRendering.frame() == null) return;
             var pose=event.getPoseStack();pose.pushPose();
             try{var camera=event.getCamera().getPosition();pose.translate(POS.getX()-camera.x,POS.getY()-camera.y,POS.getZ()-camera.z);
                 if(frames==0)row.put("beforeBER",snapshot());
                 mc.getBlockEntityRenderDispatcher().render(entity,event.getPartialTick(),pose,mc.renderBuffers().bufferSource());
-                // The public API exposes outcomes for known keys. Discover ADD's native keys in this audit frame.
-                sceneKeys = frame.getParts().keySet().stream()
-                        .filter(key -> key.getInstance() == POS.asLong() && ASTROGRAPH_PROVIDER.equals(key.getProvider().getId()))
-                        .toList();
-                row.put("sceneComposition", frame.getComposition().name());
-                row.put("astrographSubmittedParts", sceneKeys.stream().map(PartKey::getPart).toList());
+                // 自建 SceneFrame 只提供 submit()，没有帧内 key 集合与合成模式可读，原 introspection 已移除。
                 if(frames==0)row.put("afterBER",snapshot());frames++;
             }finally{pose.popPose();}
         }catch(Throwable failure){finish(failure);}

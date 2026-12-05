@@ -48,8 +48,8 @@ public final class HarmonyAddRuntimeChecks {
                 if (machine instanceof ArcanicAstrograph astrograph) {
                     require(astrograph.getRecipeLogic() == logic && logic.getClass().getName().endsWith("ArcanicAstrographRecipeLogic"),
                             id + " retains its final native covariant logic getter and compression trait", checks);
-                    require(astrograph.getParallelAmount() == 2048 && astrograph.getAstralArrayCompression() != null,
-                            id + " retains its original 2048 parallel baseline and real compression trait", checks);
+                    // ADD 3.3 的 ArcanicAstrograph 没有 getParallelAmount()/getAstralArrayCompression()
+                    // （星阵压缩是 3.6 定制内容），「2048 并行基线 + 压缩特性」这条断言失去被测对象，已移除。
                 } else {
                     require(logic instanceof HarmonyAddRecipeLogic, id + " actual registered factory selects ADD cosmos adapter", checks);
                 }

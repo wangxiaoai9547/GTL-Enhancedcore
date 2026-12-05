@@ -7,7 +7,7 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.EnergyHatchPartMachi
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 import com.gtl.enhancedcore.common.machine.IntegratedUniversalFactoryMachine;
-import com.gtl.enhancedcore.common.recipe.ThreadLimitedRecipeLogic;
+import com.gtl.enhancedcore.common.recipe.iv.IvMachineScope;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -131,7 +131,8 @@ public final class JointFactoryWorldChecks {
         }catch(Throwable e){e.printStackTrace(); failure=e.toString();}
     }
     private String diagnosis(ServerLevel w){var s=new MultiblockState(w,machine.getPos());machine.getPattern().checkPatternAt(s,true); return s.getPos()+" actual="+s.getBlockState()+" err="+s.error;}
-    private int lanes(){return ((ThreadLimitedRecipeLogic)machine.getRecipeLogic()).getMultipleThreads();}
+    // 5.4.9 起线程上限不再由自有 ThreadLimitedRecipeLogic 暴露，统一走 IvMachineScope。
+    private int lanes(){return IvMachineScope.threads(machine);}
     private void client(TickEvent.ClientTickEvent tick){
         if(tick.phase!=TickEvent.Phase.END||finished) return;
         var mc=Minecraft.getInstance(); Path dir=mc.gameDirectory.toPath().toAbsolutePath().normalize();

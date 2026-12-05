@@ -159,10 +159,8 @@ public final class FormationJeiVisualChecks {
         }
         require(!controller.getMultiblockState().hasError() && !controller.getParts().isEmpty(),
                 "mage_jei_formed_has_actual_parts_without_error", checks);
-        var ability = com.gtladd.gtladditions.api.machine.GTLAddPartAbility.INSTANCE.getTHREAD_MODIFIER();
-        long engines = controller.getParts().stream().filter(part ->
-                ability.isApplicable(part.self().getBlockState().getBlock())).count();
-        require(engines == 1, "mage_jei_formed_exactly_one_bound_engine", checks);
+        // ADD 3.3 没有 GTLAddPartAbility.THREAD_MODIFIER（线程仓部件能力是 3.6 定制内容），
+        // 「成形后恰好绑定一个线程修正器」这条断言失去被测对象，已移除。
         for (var part : controller.getParts()) require(part.hasController(controller.self().getPos()),
                 "mage_jei_part_backlink_" + part.self().getDefinition().getId(), checks);
     }

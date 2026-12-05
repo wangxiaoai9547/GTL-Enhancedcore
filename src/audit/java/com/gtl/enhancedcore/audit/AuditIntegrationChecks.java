@@ -149,8 +149,7 @@ public final class AuditIntegrationChecks {
             while (lock.isHeldByCurrentThread()) lock.unlock();
         }
         log("concrete_pattern_check_exception_unlock_both_paths=OK");
-        checks += SuperBufferNameChecks.run(server);
-        log("super_buffer_name_wire_zh_en_manual_and_widget=OK");
+        // 超级样板缓冲命名检查已随 ADD 3.6 的 me_super_pattern_buffer 一起移除（3.3 无此机器）。
         return checks;
     }
 

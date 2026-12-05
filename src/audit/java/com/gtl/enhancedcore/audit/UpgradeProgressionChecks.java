@@ -164,8 +164,8 @@ public final class UpgradeProgressionChecks {
         var result = new com.google.gson.JsonObject();
         for (var candidate : server.getRecipeManager().getRecipes()) {
             if (!(candidate instanceof GTRecipe recipe)) continue;
-            boolean selected = recipe.recipeType == GTRecipeTypes.RESEARCH_STATION_RECIPES
-                    || recipe.recipeType == com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.INTER_STELLAR;
+            // ADD 3.3 的 GTLAddRecipesTypes 没有 INTER_STELLAR（星际配方类型是 3.6 定制内容），只按研究站配方筛。
+            boolean selected = recipe.recipeType == GTRecipeTypes.RESEARCH_STATION_RECIPES;
             if (!selected) selected = IvRecipeInputs.outputs(recipe.outputs).keySet().stream().anyMatch(key -> {
                 String id = key.getId().toString();
                 return id.equals("gtladditions:light_hunter_space_station")

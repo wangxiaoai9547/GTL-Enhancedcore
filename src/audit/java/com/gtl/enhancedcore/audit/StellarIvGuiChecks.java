@@ -51,12 +51,8 @@ public final class StellarIvGuiChecks {
                 require(GalaxyLinks.unlimited(server.machine) == full64 && !GalaxyLinks.unlimited(client.machine),
                         label + " source-side resolver requires 64 real station arrays", checks);
                 int baseThreads = IvMachineScope.threads(client.machine);
-                // A live link temporarily enables ADD multiple mode. Compare with its
-                // native getter, not the disconnected single-mode GUI fallback.
-                if (!IvMachineScope.nativeTarget(server.machine)
-                        && server.machine.getRecipeLogic() instanceof com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic<?> mutable
-                        && mutable.isMultipleRecipeMode())
-                    baseThreads = ((com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic<?>)client.machine.getRecipeLogic()).getMultipleThreads();
+                // ADD 3.3 没有 MutableRecipesLogic（isMultipleRecipeMode/getMultipleThreads 是 3.6 定制内容），
+                // 原「按 ADD 原生 getter 取基础线程」分支已移除，统一以 IvMachineScope 为准。
                 int expectedThreads = full64 ? Integer.MAX_VALUE
                         : arrays >= 0 ? baseThreads + GalaxyLinks.EXTRA_THREADS : baseThreads;
                 require(IvMachineScope.threads(server.machine) == expectedThreads,
@@ -139,8 +135,8 @@ public final class StellarIvGuiChecks {
                 com.hepdd.gtmthings.api.misc.WirelessEnergyManager.setUserEU(owner, balance);
                 require(com.gtl.enhancedcore.common.machine.galaxy.GalaxyPower.availablePower(machine).equals(balance),
                         id + " power equals 2E46 grid balance without long or MAX+16 clipping", checks);
-                var handler = ((com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine)machine).getWirelessNetworkEnergyHandler();
-                require(handler != null && handler.getMaxAvailableEnergy().equals(balance), id + " ADD receives full BigInteger budget", checks);
+                // ADD 3.3 没有 IWirelessElectricMultiblockMachine（无线电网是 3.6 定制内容），
+                // 「ADD 收到完整 BigInteger 预算」这条断言已移除；电网余额改由上面 GalaxyPower.availablePower 校验。
                 require(com.gtl.enhancedcore.common.machine.galaxy.GalaxyPower.pay(machine, payment)
                                 && com.hepdd.gtmthings.api.misc.WirelessEnergyManager.getUserEU(owner).equals(balance.subtract(payment)),
                         id + " pays 1E32+17 EU exactly once", checks);
@@ -204,15 +200,14 @@ public final class StellarIvGuiChecks {
                 .EUt(com.gregtechceu.gtceu.api.GTValues.V[com.gregtechceu.gtceu.api.GTValues.MAX]).duration(20000000).buildRawRecipe();
         var job = new com.gtl.enhancedcore.common.recipe.iv.IvJob(0, recipe, new net.minecraft.nbt.CompoundTag(),
                 java.util.Map.of(inputKey, count), java.util.Map.of(), count);
-        Object engine = logic instanceof com.gtl.enhancedcore.common.recipe.iv.IvRecipeLogic ? logic
-                : ((com.gtl.enhancedcore.common.recipe.iv.IvNativeAccess)logic).iv$engine();
-        Class<?> engineClass = engine instanceof com.gtl.enhancedcore.common.recipe.iv.IvRecipeLogic
-                ? com.gtl.enhancedcore.common.recipe.iv.IvRecipeLogic.class : com.gtl.enhancedcore.common.recipe.iv.IvNativeEngine.class;
+        // 5.4.9 起 IV 机器不再用自有 IvRecipeLogic，只剩原生 RecipeLogic + IvNativeAccess 引擎。
+        Object engine = ((com.gtl.enhancedcore.common.recipe.iv.IvNativeAccess)logic).iv$engine();
+        Class<?> engineClass = com.gtl.enhancedcore.common.recipe.iv.IvNativeEngine.class;
         Class<?> refType = Class.forName(engineClass.getName() + "$Ref");
         var constructor = refType.getDeclaredConstructor(org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferPartMachine.class,
                 com.gtl.enhancedcore.common.recipe.iv.IvJob.class); constructor.setAccessible(true);
         var ref = constructor.newInstance(buffer, job);
-        boolean custom = engineClass == com.gtl.enhancedcore.common.recipe.iv.IvRecipeLogic.class;
+        boolean custom = false;
         var prepare = custom ? engineClass.getDeclaredMethod("prepare", refType, long.class,
                 com.gtl.enhancedcore.common.machine.TieredParallelMachine.class, String.class)
                 : engineClass.getDeclaredMethod("prepare", refType, long.class, long.class, String.class);

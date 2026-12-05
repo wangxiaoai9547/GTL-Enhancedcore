@@ -20,7 +20,6 @@ import com.gtl.enhancedcore.common.machine.galaxy.GalaxyPower;
 import com.gtl.enhancedcore.common.recipe.GalaxyIndependentRecipeEngine;
 import com.gtl.enhancedcore.common.recipe.GalaxyRecipeBatch;
 import com.gtl.enhancedcore.common.recipe.GalaxyNativeRecipePreparation;
-import com.gtl.enhancedcore.common.recipe.ThreadLimitedRecipeLogic;
 import com.hepdd.gtmthings.api.misc.WirelessEnergyManager;
 import com.hepdd.gtmthings.data.WirelessEnergySavaedData;
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack;
@@ -50,7 +49,6 @@ import org.gtlcore.gtlcore.api.recipe.IParallelLogic;
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe;
 import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient;
 import org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic;
-import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic;
 
 /** Focused registered-machine reproduction; called by the existing audit client, never a second mod. */
 public final class StellarCommonChecks {
@@ -86,10 +84,10 @@ public final class StellarCommonChecks {
             }
             independentRepresentative("gtl_enhancedcore:platinum_refining_matrix",
                     com.gregtechceu.gtceu.api.machine.trait.RecipeLogic.class, checks);
-            independentRepresentative("gtceu:qft", MutableRecipesLogic.class, checks);
-            independentRepresentative("gtl_enhancedcore:large_furnace", ThreadLimitedRecipeLogic.class, checks);
-            independentRepresentative("gtceu:super_particle_collider",
-                    com.gtl.enhancedcore.common.machine.AddThreadMutableMachine.AddThreadRecipeLogic.class, checks);
+            // ADD 3.3 没有 MutableRecipesLogic、自有 ThreadLimitedRecipeLogic 也已移除，
+            // 且 GalaxyIndependentRecipeEngine.supports() 只认 RecipeLogic / RetryableRecipeLogic / 原生逻辑；
+            // AddThreadMutableMachine 在 5.4.9 改继承 CompositeRecipesMachine，也不再有 AddThreadRecipeLogic。
+            // 因此只保留仍是普通 RecipeLogic 的铂系精炼矩阵作为独立引擎代表。
         } finally {
             statistics.set(null, previousServer);
             WirelessEnergySavaedData.INSTANCE = previousData;
@@ -232,8 +230,6 @@ public final class StellarCommonChecks {
             set(machine, "sharedInputRecipeHandlePart", RecipeHandlePart.of(IO.IN, List.of(input)));
             var lookup = new GTRecipeLookup(type);
             set(type, "lookup", lookup);
-            if (logic instanceof ThreadLimitedRecipeLogic limited)
-                fractionalNativePreparation(machine, limited, input, checks);
             var shortOrigin = GTRecipeBuilder.of(new ResourceLocation("gtl_enhancedcore", "stellar_representative_short"), type)
                     .inputItems(Items.APPLE).outputItems(Items.GOLD_NUGGET).EUt(0).duration(4)
                     .blastFurnaceTemp(2000).buildRawRecipe();
@@ -316,39 +312,8 @@ public final class StellarCommonChecks {
         }
     }
 
-    private static void fractionalNativePreparation(WorkableElectricMultiblockMachine machine,
-            ThreadLimitedRecipeLogic logic, NotifiableItemStackHandler input, List<String> checks) throws Exception {
-        var limited = (com.gtladd.gtladditions.api.machine.IGTLAddMultiRecipeMachine)machine;
-        int previousDuration = limited.getLimitedDuration();
-        double previousEU = logic.getReductionEUt(), previousTime = logic.getReductionDuration();
-        var type = machine.getRecipeType();
-        var previousLookup = type.getLookup();
-        try {
-            limited.setLimitedDuration(7);
-            logic.setReduction(0.25, 1);
-            var probe = GTRecipeBuilder.of(new ResourceLocation("gtl_enhancedcore", "stellar_fractional_native"), type)
-                    .inputItems(Items.APPLE).outputItems(Items.GOLD_NUGGET).EUt(1).duration(1).buildRawRecipe();
-            var lookup = new GTRecipeLookup(type);
-            set(type, "lookup", lookup);
-            require(lookup.addRecipe(probe), "large_furnace fractional recipe enters native lookup", checks);
-            input.setStackInSlot(0, new ItemStack(Items.APPLE, 5));
-            var singleton = GalaxyNativeRecipePreparation.prepare(logic, probe);
-            require(singleton != null && singleton.duration == limited.getLimitedDuration()
-                            && singleton.duration == 7 && singleton.data.getString(GalaxyPower.LEFT_TAG).equals("0"),
-                    "large_furnace singleton retains configured seven-tick duration and fractional 0.25 EU cost", checks);
-            var prepared = GalaxyRecipeBatch.prepareIndependent(machine, logic, 0, java.util.Set.of(), 0, 1, BigInteger.ZERO);
-            require(prepared.size() == 1 && prepared.getFirst().recipe().duration == 7
-                            && prepared.getFirst().recipe().data.getLong(GalaxyRecipeBatch.OPERATIONS_TAG) == 5
-                            && prepared.getFirst().recipe().data.getString(GalaxyPower.LEFT_TAG).equals("1")
-                            && input.getStackInSlot(0).getCount() == 5,
-                    "large_furnace simulated five-copy native admission rounds 0.25x5=1.25 to one total EU after scaling, leaves inputs untouched", checks);
-        } finally {
-            input.setStackInSlot(0, ItemStack.EMPTY);
-            limited.setLimitedDuration(previousDuration);
-            logic.setReduction(previousEU, previousTime);
-            set(type, "lookup", previousLookup);
-        }
-    }
+    // fractionalNativePreparation 已移除：它依赖自有 ThreadLimitedRecipeLogic 与 ADD 3.6 的
+    // IGTLAddMultiRecipeMachine（限时/降耗），5.4.9 起两者都不存在。
 
     private static GTRecipe decode(CompoundTag entry) {
         return GTRecipeSerializer.CODEC.parse(NbtOps.INSTANCE, entry.get("recipe")).getOrThrow(false, ignored -> {});

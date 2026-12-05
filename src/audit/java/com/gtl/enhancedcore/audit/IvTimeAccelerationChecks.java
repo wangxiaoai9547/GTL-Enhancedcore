@@ -4,7 +4,7 @@ import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 import com.gtl.enhancedcore.common.recipe.iv.IvBuffers;
 import com.gtl.enhancedcore.common.recipe.iv.IvJob;
-import com.gtl.enhancedcore.common.recipe.iv.IvRecipeLogic;
+import com.gtl.enhancedcore.common.recipe.iv.IvNativeAccess;
 import com.gtl.enhancedcore.common.recipe.iv.IvTimeAcceleration;
 import java.math.BigInteger;
 import java.util.LinkedHashMap;
@@ -22,7 +22,8 @@ public final class IvTimeAccelerationChecks {
         try {
             var machine = fixture.machine();
             var logic = machine.getRecipeLogic();
-            if (!(logic instanceof IvRecipeLogic)) throw new AssertionError("Fixture did not create registered self-owned IV logic");
+            // 5.4.9 起 IV 机器不再用自有 IvRecipeLogic，而是原生 RecipeLogic + IvNativeAccess 引擎。
+            if (!(logic instanceof IvNativeAccess)) throw new AssertionError("Fixture did not create registered native IV logic");
             var buffer = (MEPatternBufferPartMachine) fixture.holders().get(1).getMetaMachine();
             var jobs = IvBuffers.state(buffer).jobs;
             var recipe = GTRecipeBuilder.of(new ResourceLocation("gtl_enhancedcore", "iv_time_acceleration_cost_probe"),

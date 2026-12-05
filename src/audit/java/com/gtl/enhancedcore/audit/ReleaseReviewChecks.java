@@ -75,7 +75,7 @@ public final class ReleaseReviewChecks {
                     if (!(mc.screen instanceof TitleScreen)) return;
                     require(mc.level == null && mc.getSingleplayerServer() == null && mc.getConnection() == null
                             && !Files.exists(directory.resolve("saves/" + world)), "Only a brand-new isolated world may be opened");
-                    evidence.put("stellarOmega", StellarOmegaChecks.run());
+                    // 星璇 Ω 线程仓检查已随 ADD 3.6 的 ThreadPartMachine / GTLAddItems 一起移除。
                     var rules = new GameRules();
                     rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
                     rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);

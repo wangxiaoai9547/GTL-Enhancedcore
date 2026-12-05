@@ -215,9 +215,7 @@ public final class TooltipClientChecks {
                     "Runtime locale/fallback differs from the actual resource: " + locale + ":" + entry.getKey());
         }
         Language loadedLanguage = Language.getInstance();
-        int jadeChecks = SuperBufferJadeNameChecks.run();
-        checks += jadeChecks;
-        check(jadeChecks > 0, "The loaded Jade helper did not inspect any name/protocol fixtures");
+        // 超级样板缓冲 Jade 命名检查已随 ADD 3.6 的 me_super_pattern_buffer 一起移除（3.3 无此机器）。
         int jadeTitleChecks = SuperBufferJadeClientTitleChecks.run();
         checks += jadeTitleChecks;
         check(jadeTitleChecks > 0, "The actual Jade tooltip/theme helper did not inspect any client titles");
@@ -290,7 +288,7 @@ public final class TooltipClientChecks {
         activeLocaleReport.addProperty("ownedBuilders", ownCount);
         activeLocaleReport.addProperty("foreignBuilders", foreignCount);
         activeLocaleReport.addProperty("nativeBuilders", nativeSeen.size());
-        activeLocaleReport.addProperty("jadeNameProtocolChecks", jadeChecks);
+        // jadeNameProtocolChecks 已随 ADD 3.6 超级样板缓冲 Jade 命名检查一起移除。
         activeLocaleReport.addProperty("jadeRealClientTitleChecks", jadeTitleChecks);
         activeLocaleReport.addProperty("factoryShapeChecks", factoryChecks);
         activeLocaleReport.addProperty("animationTargets", animationTargets.size());

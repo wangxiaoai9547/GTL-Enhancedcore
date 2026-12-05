@@ -12,7 +12,7 @@ import com.gtl.enhancedcore.common.recipe.iv.IvBufferTransfer;
 import com.gtl.enhancedcore.common.recipe.iv.IvBuffers;
 import com.gtl.enhancedcore.common.recipe.iv.IvJob;
 import com.gtl.enhancedcore.common.recipe.iv.IvSlotAccess;
-import com.gtladd.gtladditions.common.machine.multiblock.part.MESuperPatternBufferPartMachine;
+import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferPartMachine;
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
@@ -59,7 +59,7 @@ public final class IvPatternBufferTransferChecks {
         var machine = (WorkableElectricMultiblockMachine) controller;
         var buffer = (MEPatternBufferPartMachine) part;
         var state = IvBuffers.state(buffer);
-        check(machine.isFormed() && IvBuffers.bind((MESuperPatternBufferPartMachine) buffer, machine), "Probe requires an exclusive formed IV assembly");
+        check(machine.isFormed() && IvBuffers.bind(buffer, machine), "Probe requires an exclusive formed IV assembly");
         check(IvBufferTransfer.allowPaste(buffer, new CompoundTag()), "Probe requires drained storage");
         for (int i = 0; i < buffer.getPatternInventory().getSlots(); i++)
             check(buffer.getPatternInventory().getStackInSlot(i).isEmpty(), "Probe cannot alter existing patterns");

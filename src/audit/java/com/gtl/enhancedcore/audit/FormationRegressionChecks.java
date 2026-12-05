@@ -236,27 +236,14 @@ public final class FormationRegressionChecks {
                 try {
                     var definition = (MultiblockMachineDefinition) GTRegistries.MACHINES.get(new ResourceLocation(id));
                     require(definition != null, prefix + "_registered", checks);
-                    if (id.equals("gtceu:mage_assembler")) {
-                        var pattern = definition.getPatternFactory().get();
-                        var beforeEngines = enginePredicates(pattern);
-                        require(com.gtl.enhancedcore.common.machine.galaxy.GalaxyEngineSupport.addMageEngine(pattern) == pattern
-                                        && com.gtl.enhancedcore.common.machine.galaxy.GalaxyEngineSupport.addMageEngine(
-                                        com.gtl.enhancedcore.common.machine.galaxy.GalaxyEngineSupport.addMageEngine(pattern)) == pattern,
-                                prefix + "_engine_extension_preserves_pattern_identity", checks);
-                        require(beforeEngines.size() == 1 && beforeEngines.equals(enginePredicates(pattern)),
-                                prefix + "_single_engine_predicate_identity_preserved", checks);
-                    }
+                    // 法师装配机的「天球引擎扩展」检查已移除：ADD 3.3 没有 GTLAddPartAbility.THREAD_MODIFIER，
+                    // 且 GalaxyEngineSupport 在 5.4.9 已降级为恒等空实现，断言失去被测对象。
                     var shapes = definition.getMatchingShapes();
                     checks.add(prefix + "_shape_count=" + shapes.size() + " firstDimensions="
                             + shapes.getFirst().getBlocks().length + "x" + shapes.getFirst().getBlocks()[0].length
                             + "x" + shapes.getFirst().getBlocks()[0][0].length);
-                    if (id.equals("gtceu:mage_assembler")) {
-                        long engines = 0;
-                        var ability = com.gtladd.gtladditions.api.machine.GTLAddPartAbility.INSTANCE.getTHREAD_MODIFIER();
-                        for (var aisle : shapes.getFirst().getBlocks()) for (var row : aisle) for (var info : row)
-                            if (info != null && ability.isApplicable(info.getBlockState().getBlock())) engines++;
-                        require(engines == 1, prefix + "_shape_has_exactly_one_thread_modifier=" + engines, checks);
-                    }
+                    // ADD 3.3 没有 GTLAddPartAbility.THREAD_MODIFIER（线程仓部件能力是 3.6 定制内容），
+                    // 「形状里恰好一个线程修正器」这条断言失去被测对象，已移除。
                     PatternPreviewWidget.clearSharedPreviewState();
                     levelField.set(null, world);
                     PatternPreviewWidget nativeWidget = PatternPreviewWidget.getPatternWidget(definition);
@@ -296,24 +283,6 @@ public final class FormationRegressionChecks {
             List<String> checks, List<Throwable> failures) {
         try { assertPattern(widget, label, checks); }
         catch (Throwable failure) { failures.add(failure); }
-    }
-
-    private static java.util.Set<com.gregtechceu.gtceu.api.pattern.predicates.SimplePredicate> enginePredicates(
-            com.gregtechceu.gtceu.api.pattern.BlockPattern pattern) {
-        var result = java.util.Collections.newSetFromMap(
-                new java.util.IdentityHashMap<com.gregtechceu.gtceu.api.pattern.predicates.SimplePredicate, Boolean>());
-        var ability = com.gtladd.gtladditions.api.machine.GTLAddPartAbility.INSTANCE.getTHREAD_MODIFIER();
-        var cells = ((com.gtl.enhancedcore.mixin.gtceu.BlockPatternAccessor) pattern).gtlEnhancedcore$getBlockMatches();
-        for (var aisle : cells) for (var row : aisle) for (var predicate : row) {
-            var simples = new ArrayList<>(predicate.common); simples.addAll(predicate.limited);
-            for (var simple : simples) {
-                if (simple.candidates == null) continue;
-                var candidates = simple.candidates.get();
-                if (candidates != null && java.util.Arrays.stream(candidates).anyMatch(candidate ->
-                        ability.isApplicable(candidate.getBlockState().getBlock()))) result.add(simple);
-            }
-        }
-        return result;
     }
 
     private static void togglePreview(PatternPreviewWidget widget, String label,

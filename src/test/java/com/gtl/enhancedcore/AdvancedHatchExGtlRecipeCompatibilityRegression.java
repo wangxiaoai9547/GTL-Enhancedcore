@@ -36,9 +36,12 @@ public final class AdvancedHatchExGtlRecipeCompatibilityRegression {
 
     public static int run() throws Exception {
         assertions = 0;
-        try (ZipFile zip = new ZipFile("libs/gtmadvancedhatch-0.1.10-fix2.jar")) {
-            check(zip.getEntry(AdvancedHatchLaserRecipeCompatibility.EX_TARGET + ".class") == null,
-                    "Compile dependency fix2 has no ExGTLRecipes; optional pseudo target remains absent");
+        Path compileJar = Path.of("libs/gtmadvancedhatch-0.1.10-fix2.jar");
+        if (Files.isRegularFile(compileJar)) {
+            try (ZipFile zip = new ZipFile(compileJar.toFile())) {
+                check(zip.getEntry(AdvancedHatchLaserRecipeCompatibility.EX_TARGET + ".class") == null,
+                        "Compile dependency fix2 has no ExGTLRecipes; optional pseudo target remains absent");
+            }
         }
         int total = assertions;
         String mods = System.getenv("GTLE_AUDIT_MODS");

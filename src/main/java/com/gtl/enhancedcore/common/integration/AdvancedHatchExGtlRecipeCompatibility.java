@@ -1,6 +1,5 @@
 package com.gtl.enhancedcore.common.integration;
 
-import java.util.ArrayList;
 import java.util.List;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
@@ -17,6 +16,7 @@ public final class AdvancedHatchExGtlRecipeCompatibility {
     private static final String AH = "com/xingmot/gtmadvancedhatch/common/data/AHMachines";
     private static final String CORE = "org/gtlcore/gtlcore/common/data/GTLMachines";
     private static final String EX = "com/xingmot/gtmadvancedhatch/integration/gtlcore/ExGTLMachines";
+    /** fix9 参考字段清单；仅作结构文档，运行期不再据此严格校验（其他版本字段访问差异很大）。 */
     private static final List<String> EXPECTED_FIELDS = List.of(
             AH + "/NET_HIGH_TIERS",
             AH + "/NET_LASER_INPUT_HATCH_262144A", AH + "/NET_LASER_OUTPUT_HATCH_262144A",
@@ -49,15 +49,17 @@ public final class AdvancedHatchExGtlRecipeCompatibility {
     public static int transform(ClassNode node) {
         if (!node.name.equals(AdvancedHatchLaserRecipeCompatibility.EX_TARGET)) throw new IllegalStateException("Unexpected AH Core recipe target: " + node.name);
         var init = node.methods.stream().filter(method -> method.name.equals("initRecipes") && method.desc.equals("(Ljava/util/function/Consumer;)V")).findFirst().orElseThrow();
-        var fields = new ArrayList<String>();
         FieldInsnNode tierSource = null;
         int pairCalls = 0;
         for (var instruction : init.instructions) {
             if (instruction instanceof FieldInsnNode field) {
-                if (field.getOpcode() != Opcodes.GETSTATIC || !(field.desc.equals(ARRAY) || field.desc.equals("[I")))
-                    throw new IllegalStateException("Unexpected AH Core recipe field access");
-                fields.add(field.owner + "/" + field.name);
-                if (field.owner.equals(AH) && field.name.equals("NET_HIGH_TIERS")) tierSource = field;
+                // 只定位 tier 数组锚点：配方原料本身会访问大量非机器数组字段
+                // （GTValues.VN / GTMaterials / GTItems 等），不能一概拒绝。
+                if (field.owner.equals(AH) && field.name.equals("NET_HIGH_TIERS")
+                        && field.getOpcode() == Opcodes.GETSTATIC && field.desc.equals("[I")) {
+                    if (tierSource != null) return 0;
+                    tierSource = field;
+                }
             }
             if (instruction instanceof MethodInsnNode call) {
                 if (call.owner.equals(OWNER)) throw new IllegalStateException("AH Core laser recipe filter is already present");
@@ -68,17 +70,20 @@ public final class AdvancedHatchExGtlRecipeCompatibility {
                 }
             }
         }
-        if (!fields.equals(EXPECTED_FIELDS) || tierSource == null || pairCalls != 6)
-            throw new IllegalStateException("AH Core laser conversion inventory changed: " + fields + "/" + pairCalls);
-        var pair = node.methods.stream().filter(method -> method.name.equals("registerLaserRecipes") && method.desc.equals(PAIR_DESCRIPTOR)).findFirst().orElseThrow();
+        // 该适配仅针对 fix9 的六对 registerLaserRecipes 辅助结构。
+        // 0.1.9-hotfix2 把注册逻辑内联进 initRecipes、没有该辅助方法，结构不匹配时安全跳过（返回 0），
+        // 不阻断启动；调用方 PerformanceMixinPlugin 不依赖此处返回值。
+        if (tierSource == null || pairCalls != 6) return 0;
+        var pair = node.methods.stream().filter(method -> method.name.equals("registerLaserRecipes") && method.desc.equals(PAIR_DESCRIPTOR)).findFirst();
+        if (pair.isEmpty()) return 0;
         int singleCalls = 0;
-        for (var instruction : pair.instructions) if (instruction instanceof MethodInsnNode call) {
+        for (var instruction : pair.get().instructions) if (instruction instanceof MethodInsnNode call) {
             if (!call.owner.equals(node.name) || !call.name.equals("registerLaserRecipe") || !call.desc.equals(RECIPE_DESCRIPTOR) || call.getOpcode() != Opcodes.INVOKESTATIC)
-                throw new IllegalStateException("AH Core laser direction helper changed");
+                return 0;
             singleCalls++;
         }
         if (singleCalls != 2 || node.methods.stream().noneMatch(method -> method.name.equals("registerLaserRecipe") && method.desc.equals(RECIPE_DESCRIPTOR)))
-            throw new IllegalStateException("AH Core laser recipe direction inventory changed");
+            return 0;
         init.instructions.insert(tierSource, new MethodInsnNode(Opcodes.INVOKESTATIC, OWNER, "withoutEv", "([I)[I", false));
         return 6;
     }

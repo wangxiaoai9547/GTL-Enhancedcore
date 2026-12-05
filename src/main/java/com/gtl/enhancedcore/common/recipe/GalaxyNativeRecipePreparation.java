@@ -38,6 +38,15 @@ public final class GalaxyNativeRecipePreparation {
         return logic instanceof MultipleRecipesLogic;
     }
 
+    /**
+     * ADD 3.3 的多配方类型机器若未覆写 {@code multiRecipeTypes}，{@code getRecipeType()} 会取空数组的 [0] 越界。
+     * 所有会读配方类型的地方都应先过这一关。
+     */
+    public static boolean hasRecipeTypes(Object machine) {
+        return !(machine instanceof com.gtladd.gtladditions.api.machine.IMultipleRecipeTypeMachine multi)
+                || multi.getMultiRecipeTypes().length > 0;
+    }
+
     /** 保留原生判定，但不匹配、不消耗共享库存。 */
     public static boolean allowed(RecipeLogic logic, GTRecipe recipe) {
         if (!supports(logic)) return true;

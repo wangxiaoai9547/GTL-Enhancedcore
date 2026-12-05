@@ -1,6 +1,8 @@
 package com.gtl.enhancedcore.common.machine;
 
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
+import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
+import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gtladd.gtladditions.api.machine.MultipleRecipesTypesMachine;
 import com.gtladd.gtladditions.config.GTLAddMachineMode;
 
@@ -23,6 +25,26 @@ public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachin
 
     protected CompositeRecipesMachine(IMachineBlockEntity holder) {
         super(holder);
+    }
+
+    /**
+     * ADD 3.3 的 {@code MultipleRecipesTypesMachine} 把 {@code multiRecipeTypes} 默认为空数组，
+     * 子类不给出就会在 {@code getRecipeType()} 里取 {@code [0]} 越界（实机放置即崩）。
+     * 这里统一取机器定义上注册的配方类型。
+     */
+    @Override
+    public GTRecipeType[] getMultiRecipeTypes() {
+        var definition = getDefinition();
+        var types = definition == null ? null : definition.getRecipeTypes();
+        return types == null ? new GTRecipeType[0] : types;
+    }
+
+    /** 空类型或越界索引都退化为 dummy，绝不让引擎在加载阶段抛异常。 */
+    @Override
+    public GTRecipeType getRecipeType() {
+        var types = getMultiRecipeTypes();
+        if (types.length == 0) return GTRecipeTypes.DUMMY_RECIPES;
+        return types[Math.floorMod(getActiveRecipeType(), types.length)];
     }
 
     /** 复合型常驻：锁定并发档，不接受玩家改档。 */

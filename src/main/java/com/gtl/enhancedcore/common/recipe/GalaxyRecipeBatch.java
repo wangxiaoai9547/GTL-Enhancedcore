@@ -37,10 +37,13 @@ public final class GalaxyRecipeBatch {
     private GalaxyRecipeBatch() {}
     public static boolean applicable(RecipeLogic logic) {
         return !(logic instanceof MultipleRecipesLogic)
-                && logic.getMachine() instanceof WorkableElectricMultiblockMachine m && GalaxyLinks.active(m);
+                && logic.getMachine() instanceof WorkableElectricMultiblockMachine m
+                && GalaxyNativeRecipePreparation.hasRecipeTypes(m)
+                && GalaxyLinks.active(m);
     }
     public static GTRecipe find(WorkableElectricMultiblockMachine machine, RecipeLogic logic, int rotation) {
-        if (!machine.hasProxies() || !machine.isRecipeLogicAvailable()) return null;
+        if (!machine.hasProxies() || !machine.isRecipeLogicAvailable()
+                || !GalaxyNativeRecipePreparation.hasRecipeTypes(machine)) return null;
         var candidates = candidates(machine, logic, rotation);
         int threads = GalaxyLinks.ordinaryThreads(machine);
         if (candidates.size() > threads) candidates.subList(threads, candidates.size()).clear();

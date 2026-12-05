@@ -74,6 +74,7 @@ public class RetryableRecipeLogic extends RecipeLogic {
         var lock = (ILockRecipe) (Object) this;
         try {
             if (!machine.hasProxies()) return;
+            if (!GalaxyNativeRecipePreparation.hasRecipeTypes(machine)) return;
             if (lock.isLock() && lock.getLockRecipe() != null) {
                 tryCandidate(lock.getLockRecipe());
                 return;

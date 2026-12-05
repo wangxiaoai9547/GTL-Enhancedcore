@@ -64,8 +64,11 @@ public final class GalaxyIndependentRecipeEngine {
                 && !GalaxyNativeRecipePreparation.supports(logic)) return false;
         if (!(logic.getMachine() instanceof WorkableElectricMultiblockMachine machine)
                 || machine instanceof com.gtl.enhancedcore.common.machine.ExtremeReactorMachine
-                || machine.getRecipeType().isFuelRecipeType()
                 || IvMachineScope.crossRecipeEnabled(machine)) return false;
+        // 多配方类型机器必须先确认类型表非空：ADD 3.3 的 getRecipeType() 直接取 [0]。
+        if (machine instanceof com.gtladd.gtladditions.api.machine.IMultipleRecipeTypeMachine multi
+                && multi.getMultiRecipeTypes().length == 0) return false;
+        if (machine.getRecipeType().isFuelRecipeType()) return false;
         return true;
     }
 

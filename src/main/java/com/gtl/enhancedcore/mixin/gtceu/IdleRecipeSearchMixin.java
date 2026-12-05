@@ -41,7 +41,8 @@ public abstract class IdleRecipeSearchMixin {
     private void enhancedcore$searchWhenDue(RecipeLogic logic, Operation<Void> original) {
         var lock = (ILockRecipe) logic;
         long now = logic.getMachine().getOffsetTimer();
-        if (!enhancedcore$idleSearch.shouldSearch(now, logic.isIdle(), lastRecipe != null, recipeDirty,
+        if (!com.gtl.enhancedcore.common.recipe.GalaxyNativeRecipePreparation.hasRecipeTypes(logic.getMachine())
+                || !enhancedcore$idleSearch.shouldSearch(now, logic.isIdle(), lastRecipe != null, recipeDirty,
                 logic.machine.getRecipeType(), lock.isLock(), lock.getLockRecipe())) {
             enhancedcore$skippedIdleSearch = true;
             return;

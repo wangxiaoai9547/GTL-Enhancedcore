@@ -57,7 +57,6 @@ public final class AdvancedHatchExGtlRecipeCompatibility {
                 // （GTValues.VN / GTMaterials / GTItems 等），不能一概拒绝。
                 if (field.owner.equals(AH) && field.name.equals("NET_HIGH_TIERS")
                         && field.getOpcode() == Opcodes.GETSTATIC && field.desc.equals("[I")) {
-                    if (tierSource != null) return 0;
                     tierSource = field;
                 }
             }
@@ -70,21 +69,23 @@ public final class AdvancedHatchExGtlRecipeCompatibility {
                 }
             }
         }
-        // 该适配仅针对 fix9 的六对 registerLaserRecipes 辅助结构。
-        // 0.1.9-hotfix2 把注册逻辑内联进 initRecipes、没有该辅助方法，结构不匹配时安全跳过（返回 0），
-        // 不阻断启动；调用方 PerformanceMixinPlugin 不依赖此处返回值。
-        if (tierSource == null || pairCalls != 6) return 0;
-        var pair = node.methods.stream().filter(method -> method.name.equals("registerLaserRecipes") && method.desc.equals(PAIR_DESCRIPTOR)).findFirst();
-        if (pair.isEmpty()) return 0;
-        int singleCalls = 0;
-        for (var instruction : pair.get().instructions) if (instruction instanceof MethodInsnNode call) {
-            if (!call.owner.equals(node.name) || !call.name.equals("registerLaserRecipe") || !call.desc.equals(RECIPE_DESCRIPTOR) || call.getOpcode() != Opcodes.INVOKESTATIC)
+        // 唯一需要改的锚点是 NET_HIGH_TIERS 数组：GTLCore 移除 EV 机器后，tier 4 索引到的
+        // MachineDefinition 为 null，配方注册期 inputItems 会 NPE。两种版本都在此锚点后插入
+        // withoutEv 过滤，只是 fix9 有六对 registerLaserRecipes 辅助结构可额外校验。
+        if (tierSource == null) return 0;
+        if (pairCalls == 6) {
+            var pair = node.methods.stream().filter(method -> method.name.equals("registerLaserRecipes") && method.desc.equals(PAIR_DESCRIPTOR)).findFirst();
+            if (pair.isEmpty()) return 0;
+            int singleCalls = 0;
+            for (var instruction : pair.get().instructions) if (instruction instanceof MethodInsnNode call) {
+                if (!call.owner.equals(node.name) || !call.name.equals("registerLaserRecipe") || !call.desc.equals(RECIPE_DESCRIPTOR) || call.getOpcode() != Opcodes.INVOKESTATIC)
+                    return 0;
+                singleCalls++;
+            }
+            if (singleCalls != 2 || node.methods.stream().noneMatch(method -> method.name.equals("registerLaserRecipe") && method.desc.equals(RECIPE_DESCRIPTOR)))
                 return 0;
-            singleCalls++;
         }
-        if (singleCalls != 2 || node.methods.stream().noneMatch(method -> method.name.equals("registerLaserRecipe") && method.desc.equals(RECIPE_DESCRIPTOR)))
-            return 0;
         init.instructions.insert(tierSource, new MethodInsnNode(Opcodes.INVOKESTATIC, OWNER, "withoutEv", "([I)[I", false));
-        return 6;
+        return pairCalls == 6 ? 6 : 1;
     }
 }

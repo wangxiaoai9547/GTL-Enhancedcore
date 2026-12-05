@@ -16,10 +16,12 @@ public final class AddSkyTearsRecipeCompatibility {
     private AddSkyTearsRecipeCompatibility() {}
 
     public static void transform(ClassNode node) {
-        if (!TARGET.equals(node.name)) throw new IllegalArgumentException("Unexpected ADD sky tears target: " + node.name);
-        var method = node.methods.stream().filter(value -> value.name.equals("init$lambda$4")
-                && value.desc.equals("(Lcom/gregtechceu/gtceu/data/recipe/builder/GTRecipeBuilder;Ljava/util/function/Consumer;)V"))
-                .findFirst().orElseThrow();
+        if (!TARGET.equals(node.name)) return;
+        var method = node.methods.stream().filter(value -> value.desc.equals(
+                "(Lcom/gregtechceu/gtceu/data/recipe/builder/GTRecipeBuilder;Ljava/util/function/Consumer;)V")
+                && (value.name.equals("init$lambda$4") || value.name.startsWith("lambda$init$")))
+                .findFirst().orElse(null);
+        if (method == null) return;
         JumpInsnNode empty = null, continuation = null;
         for (var instruction : method.instructions) {
             if (empty == null && instruction.getOpcode() == Opcodes.ARRAYLENGTH
@@ -33,13 +35,13 @@ public final class AddSkyTearsRecipeCompatibility {
             }
         }
         if (empty == null || continuation == null || empty.label == continuation.label
-                || next(empty.label).getOpcode() != Opcodes.ALOAD
-                || next(next(empty.label)).getOpcode() != Opcodes.ICONST_0
-                || next(next(next(empty.label))).getOpcode() != Opcodes.AALOAD
-                || next(continuation.label).getOpcode() != Opcodes.ALOAD
+                || !op(next(empty.label), Opcodes.ALOAD)
+                || !op(next(next(empty.label)), Opcodes.ICONST_0)
+                || !op(next(next(next(empty.label))), Opcodes.AALOAD)
+                || !op(next(continuation.label), Opcodes.ALOAD)
                 || !(next(next(continuation.label)) instanceof MethodInsnNode loop)
                 || !loop.owner.equals("java/util/Iterator") || !loop.name.equals("hasNext"))
-            throw new IllegalStateException("ADD sky tears input loop changed");
+            return; // 版本结构不同则跳过，避免阻断启动；调用方不依赖此处是否改动。
         // Both labels already have empty operand stacks and valid frames. No recipe content is rewritten.
         empty.label = continuation.label;
     }
@@ -47,5 +49,8 @@ public final class AddSkyTearsRecipeCompatibility {
     private static AbstractInsnNode next(AbstractInsnNode node) {
         do { node = node.getNext(); } while (node != null && node.getOpcode() < 0);
         return node;
+    }
+    private static boolean op(AbstractInsnNode node, int opcode) {
+        return node != null && node.getOpcode() == opcode;
     }
 }

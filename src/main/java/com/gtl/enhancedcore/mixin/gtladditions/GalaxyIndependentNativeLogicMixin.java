@@ -20,7 +20,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = {org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic.class,
         MultipleRecipesLogic.class, ThreadedMultipleRecipesLogic.class}, remap = false, priority = 1350)
 public abstract class GalaxyIndependentNativeLogicMixin {
-    @Inject(method = "findAndHandleRecipe", at = @At("HEAD"), cancellable = true, require = 1)
+    // ADD 3.3 的 ThreadedMultipleRecipesLogic 没有 findAndHandleRecipe；强制注入会让
+    // 该类在 JEI 注册多方块预览时被加载并抛 InvalidInjectionException，导致预览分类 0 配方被隐藏。
+    // 改为非关键：GTLCore / ADD 的基础逻辑类仍有该方法时照常拦截，缺失的版本安全跳过。
+    @Inject(method = "findAndHandleRecipe", at = @At("HEAD"), cancellable = true, require = 0)
     private void galaxy$search(CallbackInfo ci) {
         if (((GalaxyIndependentRecipeAccess) this).galaxy$blockNativeSearch()) ci.cancel();
     }

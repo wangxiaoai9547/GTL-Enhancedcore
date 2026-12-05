@@ -19,7 +19,10 @@ public abstract class GalaxyParallelCapacityMixin {
                 : (long)((org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine)machine).getMaxParallel()
                         * GalaxyLinks.nativeMultipleRecipeThreads(machine);
     }
+    // 这个方法是 ADD 3.6 自己的 mixin（com.gtladd.gtladditions.mixin.gtlcore.machine.trait.MultipleRecipesLogicMixin）
+    // 往 gtlcore 里加的；ADD 3.3 没有它 ⇒ 目标不存在。require=0 让它在 3.3 上静默跳过，
+    // 否则 enhancedcore 的 required=true 配置会把它当关键注入失败直接崩游戏（2026-12-05 15:45 实测）。
     @Dynamic("com.gtladd.gtladditions.mixin.gtlcore.machine.trait.MultipleRecipesLogicMixin")
-    @ModifyVariable(method="gtladditions$getWirelessRecipe",at=@At(value="STORE",ordinal=0),ordinal=0,require=1)
+    @ModifyVariable(method="gtladditions$getWirelessRecipe",at=@At(value="STORE",ordinal=0),ordinal=0,require=0)
     private long galaxy$wirelessCapacity(long original) { return galaxy$capacity(original); }
 }

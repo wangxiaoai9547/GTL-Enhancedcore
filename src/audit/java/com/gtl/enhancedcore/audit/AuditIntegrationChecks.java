@@ -149,7 +149,13 @@ public final class AuditIntegrationChecks {
             while (lock.isHeldByCurrentThread()) lock.unlock();
         }
         log("concrete_pattern_check_exception_unlock_both_paths=OK");
-        // 超级样板缓冲命名检查已随 ADD 3.6 的 me_super_pattern_buffer 一起移除（3.3 无此机器）。
+        // 三方适配：我们的线程仓与超级样板总成是否真的被增强版核心认出来。
+        checks += GtlmodularIntegrationChecks.run();
+        log("gtlmodular_thread_hatch_and_super_pattern_assembly_integration=OK");
+        // 命名检查跑在 gtlmodular 的超级样板总成上（它继承 gtlcore 的 ME 样板缓冲，
+        // 增强版核心的 SuperBufferName* 系列 mixin 对它同样生效）。
+        checks += SuperBufferNameChecks.run(server);
+        log("super_buffer_name_wire_zh_en_manual_and_widget=OK");
         return checks;
     }
 

@@ -22,5 +22,8 @@
     "Jade-1.20.1-Forge-11.13.3.jar",
     "extendedae-1.4.19.jar",
     "ftb-quests-forge-2001.4.22.jar"
+  ],
+  "auditExtra": [
+    "gtlmodular-0.3.601.jar"
   ]
 }

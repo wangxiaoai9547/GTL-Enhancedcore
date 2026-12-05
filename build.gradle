@@ -54,6 +54,14 @@ repositories {
     maven { url = "https://repo.spongepowered.org/repository/maven-public/" }
 }
 
+// audit 源集专用依赖：让取证检查能直接引用 gtlmodular 的线程仓（IThreadHatchPart /
+// ThreadHatchPartMachine）与超级样板总成（MoltenPatternAssemblyPartMachine）。
+// 只进 audit 的编译类路径，**不进生产 jar、不进 mods.toml**；
+// 运行 audit 时游戏里本来就装着 gtlmodular，所以不需要打进 audit jar。
+configurations {
+    auditExtra
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:1.20.1-47.3.7"
     def localDependencies = new groovy.json.JsonSlurper().parse(file("gradle/local-dependencies.json"))
@@ -115,7 +123,7 @@ sourceSets {
     audit {
         java.setSrcDirs(["src/audit/java"])
         resources.setSrcDirs(["src/audit/resources"])
-        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath + configurations.auditExtra
     }
     regression {
         java.srcDir "src/test/java"

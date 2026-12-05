@@ -40,7 +40,8 @@ public final class ProcessingDispatchChecks {
             require(directory.getParent().equals(Path.of("C:/IDEA/GTL-Enhancedcore/_audit/super-buffer-overflow-20261107"))
                     && Files.isRegularFile(directory.resolve("processing-dispatch.marker")), "Explicit disposable fixture");
             require(mc.level == null && mc.getSingleplayerServer() == null, "No saved world opened");
-            // 超级样板缓冲宽槽与线程仓原生批次检查已随 ADD 3.6 的 IWidePatternSlot / ThreadPartMachine 一起移除。
+            // 宽槽检查跑在 gtlmodular 自己的 IWidePatternSlot 上（0.3.601 起是本地替身接口，数据层仍在）。
+            SuperBufferWideStockChecks.run(checks);
             ProcessingCpuHookChecks.run(checks);
             if (!Boolean.getBoolean("gtl.processingDispatch.baseline")) ProcessingInitialInputsChecks.run(checks);
             extraction();

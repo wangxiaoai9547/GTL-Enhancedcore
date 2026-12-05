@@ -20,12 +20,17 @@ public final class AdvancedHatchLaserRecipeCompatibilityRegression {
     private static int assertions;
 
     public static int run() throws Exception {
-        Path compileJar = Path.of("libs/gtmadvancedhatch-0.1.10-fix2.jar");
-        int total = run(compileJar);
+        int total = 0;
+        // 覆盖 libs 下全部编译期 AH jar 与 GTLE_AUDIT_MODS 下全部运行期 AH jar，
+        // 避免固定文件名漏掉实际部署版本（0.1.9-hotfix2 等）。
+        try (var jars = Files.newDirectoryStream(Path.of("libs"), "gtmadvancedhatch-*.jar")) {
+            for (Path jar : jars) total += run(jar);
+        }
         String auditMods = System.getenv("GTLE_AUDIT_MODS");
         if (auditMods != null && !auditMods.isBlank()) {
-            Path runtimeJar = Path.of(auditMods, "GTMAdvancedHatch-1.20.1-0.1.10 fix9.jar");
-            if (Files.isRegularFile(runtimeJar)) total += run(runtimeJar);
+            try (var jars = Files.newDirectoryStream(Path.of(auditMods), "GTMAdvancedHatch*.jar")) {
+                for (Path jar : jars) total += run(jar);
+            }
         }
         return total;
     }

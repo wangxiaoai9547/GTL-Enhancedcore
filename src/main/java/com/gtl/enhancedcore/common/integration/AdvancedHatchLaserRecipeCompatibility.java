@@ -1,6 +1,7 @@
 package com.gtl.enhancedcore.common.integration;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -91,7 +92,10 @@ public final class AdvancedHatchLaserRecipeCompatibility {
                     throw new IllegalStateException("AH laser conversions use different source tiers");
             }
         }
-        if (!outputs.equals(expected) || recipes != expected.size() || saves != expected.size() || sourceIndex != expected.size())
+        // AH 0.1.9-hotfix2 与 0.1.10-fix9 仅输出排列顺序不同，元素集合一致；guard 只依赖数量，顺序无关。
+        // 用集合比较容纳两种排列，同时保留逐项白名单与数量校验，未知块仍会显式失败。
+        if (outputs.size() != expected.size() || !new HashSet<>(outputs).equals(new HashSet<>(expected))
+                || recipes != expected.size() || saves != expected.size() || sourceIndex != expected.size())
             throw new IllegalStateException("AH laser conversion block changed: " + outputs + "/" + recipes + "/" + saves);
         boolean originalEvGuard = false;
         for (var instruction = method.instructions.getFirst(); instruction != start; instruction = instruction.getNext())

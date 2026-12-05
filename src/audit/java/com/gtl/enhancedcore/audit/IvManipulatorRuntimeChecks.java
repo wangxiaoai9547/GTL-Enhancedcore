@@ -22,7 +22,7 @@ public final class IvManipulatorRuntimeChecks {
 
     public static List<String> run() {
         List<String> checks = new ArrayList<>();
-        var definition = GTRegistries.MACHINES.get(new ResourceLocation("gtladditions", "me_super_pattern_buffer"));
+        var definition = GTRegistries.MACHINES.get(new ResourceLocation("gtlmodular", "super_me_pattern_assembly"));
         var holder = definition.getBlockEntityType().create(BlockPos.ZERO, definition.defaultBlockState());
         var buffer = (MEPatternBufferPartMachine) ((IMachineBlockEntity) holder).getMetaMachine();
         var state = IvBuffers.state(buffer);

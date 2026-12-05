@@ -88,7 +88,7 @@ public final class AePerformanceChecks {
     private static void patternSlotCapacities(List<String> checks) throws Exception {
         var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe"); unsafeField.setAccessible(true);
         var unsafe = (sun.misc.Unsafe) unsafeField.get(null);
-        var definition = GTRegistries.MACHINES.get(new ResourceLocation("gtladditions:me_super_pattern_buffer"));
+        var definition = GTRegistries.MACHINES.get(new ResourceLocation("gtlmodular:super_me_pattern_assembly"));
         require(definition != null, "Pattern slot audit uses real registered super-buffer definition", checks);
         // Real block entity construction creates its machine while holder.level is still null.
         // MetaMachine.isRemote then uses LDLib.isRemote (physical client AND Minecraft thread).

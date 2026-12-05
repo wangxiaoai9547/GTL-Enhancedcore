@@ -61,7 +61,7 @@ public final class IvDefaultModeFixture {
                 var state = info == null ? null : info.getBlockState();
                 if (symbol == 'I') state = block("gtceu:lv_input_bus").defaultBlockState();
                 if (symbol == 'B') {
-                    state = block("gtladditions:me_super_pattern_buffer").defaultBlockState();
+                    state = block("gtlmodular:super_me_pattern_assembly").defaultBlockState();
                     mixedBufferPos = pos;
                 }
                 world.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);

@@ -29,7 +29,7 @@ public final class GuiRollbackChecks {
         var scenes = new ArrayList<GuiStyleClientChecks.Scene>();
         for (var target : List.of(
                 new String[]{"ordinary-buffer", "gtceu:me_final_pattern_buffer"},
-                new String[]{"super-buffer", "gtladditions:me_super_pattern_buffer"},
+                new String[]{"super-buffer", "gtlmodular:super_me_pattern_assembly"},
                 new String[]{"quantum-hatch", "gtl_enhancedcore:quantum_data_access_hatch"},
                 new String[]{"me-drive", "gtl_enhancedcore:me_drive"},
                 new String[]{"circuit-hatch", "gtl_enhancedcore:circuit_encoder_hatch"})) {

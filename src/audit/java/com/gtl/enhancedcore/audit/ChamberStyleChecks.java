@@ -29,8 +29,8 @@ public final class ChamberStyleChecks {
                 scene("chamber-quantum-last", "gtl_enhancedcore:quantum_data_access_hatch", 9),
                 scene("chamber-me-drive", "gtl_enhancedcore:me_drive", 0),
                 scene("chamber-circuit", "gtl_enhancedcore:circuit_encoder_hatch", 0),
-                scene("chamber-super-buffer", "gtladditions:me_super_pattern_buffer", 0),
-                scene("chamber-super-buffer-edit", "gtladditions:me_super_pattern_buffer", -1),
+                scene("chamber-super-buffer", "gtlmodular:super_me_pattern_assembly", 0),
+                scene("chamber-super-buffer-edit", "gtlmodular:super_me_pattern_assembly", -1),
                 scene("chamber-ordinary-buffer", "gtceu:me_final_pattern_buffer", 0));
     }
     private static GuiStyleClientChecks.Scene scene(String name, String id, int page) {

@@ -101,7 +101,7 @@ public final class CoreRemovalUiChecks {
                             && !BuiltInRegistries.ITEM.containsKey(id) && !BuiltInRegistries.BLOCK.containsKey(id),
                     "Withdrawn machine/item/block absent from real registries: " + id);
         }
-        for (String id : List.of("gtceu:me_final_pattern_buffer", "gtladditions:me_super_pattern_buffer"))
+        for (String id : List.of("gtceu:me_final_pattern_buffer", "gtlmodular:super_me_pattern_assembly"))
             GuiStyleClientChecks.require(GTRegistries.MACHINES.get(new ResourceLocation(id)) != null,
                     "Ordinary assembly remains registered: " + id);
         GuiStyleClientChecks.require(BuiltInRegistries.ITEM.containsKey(new ResourceLocation("gtl_enhancedcore", "pattern_generator")),

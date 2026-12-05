@@ -4,6 +4,8 @@ import appeng.api.networking.GridHelper;
 import appeng.core.definitions.AEBlocks;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
+import com.gregtechceu.gtceu.api.machine.MachineDefinition;
+import com.gregtechceu.gtceu.api.blockentity.MetaMachineBlockEntity;
 import com.gtl.enhancedcore.common.assembly.AssemblyMirrorNetwork;
 import com.gtl.enhancedcore.common.assembly.AssemblyMirrorService;
 import com.mojang.authlib.GameProfile;
@@ -79,9 +81,9 @@ public final class AssemblyMirrorPermissionChecks {
             CLAIMS.add((ClaimedChunk) result);
         }
         level.setBlock(ANCHOR, AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState(), 3);
-        place(SOURCE, "me_super_pattern_buffer"); place(PUBLIC_SOURCE, "me_super_pattern_buffer");
-        place(MIRROR, "me_super_pattern_buffer_proxy"); place(PUBLIC_MIRROR, "me_super_pattern_buffer_proxy");
-        place(OLD_SOURCE_MIRROR, "me_super_pattern_buffer_proxy");
+        place(SOURCE, assembly()); place(PUBLIC_SOURCE, assembly());
+        place(MIRROR, proxyDefinition()); place(PUBLIC_MIRROR, proxyDefinition());
+        place(OLD_SOURCE_MIRROR, proxyDefinition());
         actor.setItemInHand(HAND, new ItemStack(ForgeRegistries.ITEMS.getValue(
                 new ResourceLocation("gtl_enhancedcore", "assembly_manager"))));
     }
@@ -146,9 +148,29 @@ public final class AssemblyMirrorPermissionChecks {
     }
 
     private static void move(BlockPos pos) { actor.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + .5); }
-    private static void place(BlockPos pos, String id) {
-        var definition = GTRegistries.MACHINES.get(new ResourceLocation("gtladditions", id));
-        check(definition != null && server.overworld().setBlock(pos, definition.defaultBlockState(), 3), "Cannot place real mirror fixture " + id);
+    /** ADD 3.3 没有 me_super_pattern_buffer：镜像源用我们的超级样板总成。 */
+    private static MachineDefinition assembly() {
+        var definition = GTRegistries.MACHINES.get(new ResourceLocation("gtlmodular", "super_me_pattern_assembly"));
+        check(definition != null, "Missing gtlmodular super pattern assembly");
+        return definition;
+    }
+
+    /** 代理缓冲按机器类确认，命名空间随 gtlcore/ADD 版本变化。 */
+    private static MachineDefinition proxyDefinition() {
+        for (String id : List.of("gtceu:me_pattern_buffer_proxy", "gtlcore:me_pattern_buffer_proxy",
+                "gtladditions:me_super_pattern_buffer_proxy")) {
+            var definition = GTRegistries.MACHINES.get(new ResourceLocation(id));
+            if (definition == null) continue;
+            var holder = definition.getBlockEntityType().create(BlockPos.ZERO, definition.defaultBlockState());
+            if (holder instanceof MetaMachineBlockEntity block
+                    && block.getMetaMachine() instanceof MEPatternBufferProxyPartMachine) return definition;
+        }
+        throw new IllegalStateException("Missing registered ME pattern buffer proxy");
+    }
+
+    private static void place(BlockPos pos, MachineDefinition definition) {
+        check(server.overworld().setBlock(pos, definition.defaultBlockState(), 3),
+                "Cannot place real mirror fixture " + definition.getId());
     }
     private static MEPatternBufferPartMachine source(BlockPos pos) {
         return (MEPatternBufferPartMachine) MetaMachine.getMachine(server.overworld(), pos);

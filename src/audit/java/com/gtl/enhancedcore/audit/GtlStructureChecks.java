@@ -474,8 +474,15 @@ public final class GtlStructureChecks {
                 }
             }
             if (mode.equals("hatch") && isolated) {
-                var buffer = com.gregtechceu.gtceu.api.pattern.Predicates.blocks(ForgeRegistries.BLOCKS.getValue(
-                        new net.minecraft.resources.ResourceLocation("gtladditions:me_super_pattern_buffer")))
+                // 生产侧的隔离规则来自 MachineOverrideConfig.current().enhanceOriginalMachines().restrict(...)，
+                // 并不是「某个固定方块」；这里原本写死 ADD 3.6 的 me_super_pattern_buffer，ADD 3.3 上取不到方块。
+                // 期望值需要按 isolatedHatches 的实际形态重写，先明确报错而不是让 Predicates.blocks(null) 抛 NPE。
+                var isolatedBlock = ForgeRegistries.BLOCKS.getValue(
+                        new net.minecraft.resources.ResourceLocation("gtladditions:me_super_pattern_buffer"));
+                if (isolatedBlock == null) throw new AssertionError(
+                        "隔离缓冲期望值仍写死 ADD 3.6 的 me_super_pattern_buffer（ADD 3.3 无此方块），"
+                                + "需按 MachineOverrideConfig 的 isolatedHatches 重写后才能继续");
+                var buffer = com.gregtechceu.gtceu.api.pattern.Predicates.blocks(isolatedBlock)
                         .setMinGlobalLimited(1).setPreviewCount(1);
                 expected.add(StructureUpgradeBindings.describe(buffer.limited.getFirst()));
             }

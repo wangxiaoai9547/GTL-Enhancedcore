@@ -6,6 +6,8 @@ import com.google.gson.GsonBuilder;
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
+import com.gregtechceu.gtceu.api.machine.MachineDefinition;
+import com.gregtechceu.gtceu.api.blockentity.MetaMachineBlockEntity;
 import com.gtl.enhancedcore.client.assembly.AssemblyManagerScreen;
 import com.gtl.enhancedcore.client.assembly.AssemblyMirrorClient;
 import com.gtl.enhancedcore.common.assembly.AssemblyMirrorNetwork;
@@ -106,8 +108,8 @@ public final class AssemblyMirrorClientChecks {
                     server(mc, player -> {
                         var level = player.serverLevel();
                         level.setBlock(ANCHOR, AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState(), 3);
-                        place(player, FIRST, "me_super_pattern_buffer"); place(player, SECOND, "me_super_pattern_buffer");
-                        place(player, OTHER, "me_super_pattern_buffer"); place(player, PROXY, "me_super_pattern_buffer_proxy");
+                        place(player, FIRST, assembly()); place(player, SECOND, assembly());
+                        place(player, OTHER, assembly()); place(player, PROXY, proxyDefinition());
                         buffer(player, FIRST).setCustomName("Alpha 审计总成"); buffer(player, SECOND).setCustomName("Beta 审计总成");
                         buffer(player, OTHER).setCustomName("Other 别网总成");
                         var item = ForgeRegistries.ITEMS.getValue(new ResourceLocation("gtl_enhancedcore", "assembly_manager"));
@@ -219,9 +221,27 @@ public final class AssemblyMirrorClientChecks {
         });
     }
     private static void sync(ServerPlayer player) { player.getInventory().setChanged(); player.inventoryMenu.broadcastChanges(); }
-    private static void place(ServerPlayer player, BlockPos pos, String id) {
-        var definition = GTRegistries.MACHINES.get(new ResourceLocation("gtladditions", id));
-        if (definition == null) throw new AssertionError("Missing real machine " + id);
+    /** ADD 3.3 没有 me_super_pattern_buffer：镜像源用我们的超级样板总成。 */
+    private static MachineDefinition assembly() {
+        var definition = GTRegistries.MACHINES.get(new ResourceLocation("gtlmodular", "super_me_pattern_assembly"));
+        if (definition == null) throw new AssertionError("Missing gtlmodular super pattern assembly");
+        return definition;
+    }
+
+    /** 代理缓冲按机器类确认，命名空间随 gtlcore/ADD 版本变化。 */
+    private static MachineDefinition proxyDefinition() {
+        for (String id : List.of("gtceu:me_pattern_buffer_proxy", "gtlcore:me_pattern_buffer_proxy",
+                "gtladditions:me_super_pattern_buffer_proxy")) {
+            var definition = GTRegistries.MACHINES.get(new ResourceLocation(id));
+            if (definition == null) continue;
+            var holder = definition.getBlockEntityType().create(BlockPos.ZERO, definition.defaultBlockState());
+            if (holder instanceof MetaMachineBlockEntity block
+                    && block.getMetaMachine() instanceof MEPatternBufferProxyPartMachine) return definition;
+        }
+        throw new AssertionError("Missing registered ME pattern buffer proxy");
+    }
+
+    private static void place(ServerPlayer player, BlockPos pos, MachineDefinition definition) {
         player.serverLevel().setBlock(pos, definition.defaultBlockState().setValue(
                 ((MetaMachineBlock) definition.getBlock()).rotationState.property, Direction.NORTH), 3);
     }

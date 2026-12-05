@@ -59,7 +59,9 @@ public final class WirelessChargerRenderer extends TieredHullMachineRenderer imp
                               Direction modelFacing, ModelState rotation) {
         super.renderMachine(quads, definition, machine, front, side, random, modelFacing, rotation);
         IModelRenderer overlay = machine instanceof WirelessChargerMachine charger && charger.isActive() ? active : idle;
-        quads.addAll(overlay.getRotatedModel(front).getQuads(definition.defaultBlockState(), side, random));
+        // 模型未烘焙时 getRotatedModel 可能为空，直接取四边形会让渲染线程抛异常。
+        var model = overlay.getRotatedModel(front);
+        if (model != null) quads.addAll(model.getQuads(definition.defaultBlockState(), side, random));
     }
 
     @Override
@@ -92,6 +94,8 @@ public final class WirelessChargerRenderer extends TieredHullMachineRenderer imp
     public void drawEffect(BlockEntity entity, WirelessChargerMachine charger, float partial,
                            PoseStack pose, MultiBufferSource buffers) {
         // Decorative field is always visible while loaded, independently of power and work state.
+        // 自定义着色器未成功链接时直接跳过特效，避免整屏被未定义的渲染状态涂黑。
+        if (!WirelessChargerRenderTypes.ready()) return;
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         double distance = camera.getPosition().distanceToSqr(entity.getBlockPos().getX() + 0.5,
                 entity.getBlockPos().getY() + 1.02 + WirelessChargerField.coreCenterHeight(mv), entity.getBlockPos().getZ() + 0.5);

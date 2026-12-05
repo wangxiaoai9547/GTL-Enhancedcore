@@ -26,6 +26,11 @@ public abstract class WirelessChargerRenderTypes extends RenderType {
     static final RenderType FIELD = field("gtl_enhancedcore_wireless_field", TRANSLUCENT_TARGET);
     static final RenderType WORLD_FIELD = field("gtl_enhancedcore_wireless_scene_field", MAIN_TARGET);
 
+    /** 着色器尚未注册或链接失败时为 false，调用方应跳过特效绘制。 */
+    static boolean ready() {
+        return shader != null;
+    }
+
     private static RenderType field(String name, OutputStateShard target) {
         return create(name,
             DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 65536, false, false,

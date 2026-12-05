@@ -1,7 +1,7 @@
 package com.gtl.enhancedcore.client.renderer.machine;
 
-import com.gtladd.gtladditions.api.client.scene.PartBlend;
-import com.gtladd.gtladditions.api.client.scene.PartBounds;
+import com.gtl.enhancedcore.client.renderer.scene.PartBlend;
+import com.gtl.enhancedcore.client.renderer.scene.PartBounds;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
@@ -52,6 +52,7 @@ public final class WirelessChargerRenderer extends TieredHullMachineRenderer imp
         far = new FrameMesh(mv, true);
     }
 
+    @SuppressWarnings("removal")
     @Override
     public void renderMachine(List<BakedQuad> quads, MachineDefinition definition, MetaMachine machine,
                               Direction front, Direction side, RandomSource random,

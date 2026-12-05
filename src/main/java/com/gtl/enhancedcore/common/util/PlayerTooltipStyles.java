@@ -1,6 +1,6 @@
 package com.gtl.enhancedcore.common.util;
 
-import com.gtladd.gtladditions.utils.CommonUtils;
+import com.gregtechceu.gtceu.client.util.TooltipHelper;
 import java.util.Objects;
 import net.minecraft.network.chat.Component;
 
@@ -9,7 +9,7 @@ public final class PlayerTooltipStyles {
 
     public static Component rainbow(String translationKey) {
         Objects.requireNonNull(translationKey, "translationKey");
-        return CommonUtils.INSTANCE.createLanguageRainbowComponentOnServer(
-                Component.translatable(translationKey));
+        return Component.translatable(translationKey)
+                .withStyle(style -> style.withColor(TooltipHelper.RAINBOW.getCurrent()));
     }
 }

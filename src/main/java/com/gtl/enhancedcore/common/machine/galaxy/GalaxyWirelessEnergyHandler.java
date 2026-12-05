@@ -1,20 +1,24 @@
 package com.gtl.enhancedcore.common.machine.galaxy;
 
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
-import com.gtladd.gtladditions.api.machine.trait.IWirelessNetworkEnergyHandler;
 import com.hepdd.gtmthings.api.misc.WirelessEnergyManager;
 import java.math.BigInteger;
 import java.util.UUID;
 
-/** BigInteger bridge from ADD recipe ticks to the linked station owner's wireless grid. */
-public final class GalaxyWirelessEnergyHandler implements IWirelessNetworkEnergyHandler {
+/**
+ * 天球连接站的无线电网桥。
+ *
+ * <p>ADD 3.3 没有无线网络能源接口，本类只作为本模组内部类型使用，
+ * 供 {@link GalaxyPower} 与 {@code IvNativeEngine} 直接调用。
+ */
+public final class GalaxyWirelessEnergyHandler {
     private final WorkableElectricMultiblockMachine machine;
 
     private GalaxyWirelessEnergyHandler(WorkableElectricMultiblockMachine machine) {
         this.machine = machine;
     }
 
-    public static IWirelessNetworkEnergyHandler forMachine(WorkableElectricMultiblockMachine machine) {
+    public static GalaxyWirelessEnergyHandler forMachine(WorkableElectricMultiblockMachine machine) {
         return GalaxyLinks.linkedStation(machine) == null ? null : new GalaxyWirelessEnergyHandler(machine);
     }
 
@@ -23,27 +27,27 @@ public final class GalaxyWirelessEnergyHandler implements IWirelessNetworkEnergy
         return station == null ? null : station.getUserId();
     }
 
-    @Override public boolean consumeEnergy(int amount) {
+    public boolean consumeEnergy(int amount) {
         return consumeEnergy(BigInteger.valueOf(amount));
     }
 
-    @Override public boolean consumeEnergy(long amount) {
+    public boolean consumeEnergy(long amount) {
         return consumeEnergy(BigInteger.valueOf(amount));
     }
 
-    @Override public boolean consumeEnergy(BigInteger amount) {
-        // ADD passes a signed grid delta (wireless input recipes carry negative EU/t).
+    public boolean consumeEnergy(BigInteger amount) {
+        // 负数表示从全局电网扣除；正数（退款）不经过本类。
         if (amount == null || amount.signum() > 0) return false;
         UUID owner = owner();
         return owner != null && WirelessEnergyManager.addEUToGlobalEnergyMap(owner, amount, machine);
     }
 
-    @Override public BigInteger getMaxAvailableEnergy() {
+    public BigInteger getMaxAvailableEnergy() {
         UUID owner = owner();
         return owner == null ? BigInteger.ZERO : WirelessEnergyManager.getUserEU(owner).max(BigInteger.ZERO);
     }
 
-    @Override public boolean isOnline() {
+    public boolean isOnline() {
         return owner() != null;
     }
 }

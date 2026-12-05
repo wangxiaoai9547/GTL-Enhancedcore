@@ -13,12 +13,7 @@ import com.gregtechceu.gtceu.api.pattern.MultiblockState;
 import com.gregtechceu.gtceu.api.pattern.TraceabilityPredicate;
 import com.gtl.enhancedcore.GTLEnhancedcore;
 import com.gtl.enhancedcore.common.config.TerminalDismantleConfig;
-import com.gtl.enhancedcore.mixin.gtladditions.TerminalDismantleRemovedStructureAccessor;
-import com.gtl.enhancedcore.mixin.gtladditions.TerminalDismantleStructureModifyAccessor;
 import com.gtl.enhancedcore.mixin.gtlcore.TerminalDismantlePatternAccessor;
-import com.gtladd.gtladditions.api.machine.feature.IStructureTierMachine;
-import com.gtladd.gtladditions.common.machine.trait.StructureModifyTrait;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -28,7 +23,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -227,14 +221,9 @@ public final class TerminalDismantleTasks {
 
         private Job(AdvancedBlockPattern pattern, IMultiController controller, ServerPlayer player,
                 ServerLevel level, AutoBuildSetting setting) {
-            // The controller's working pattern may exclude upper tiers or captured cells.
-            if (controller.self() instanceof IStructureTierMachine machine) {
-                this.pattern = AdvancedBlockPattern.getAdvancedBlockPattern(machine.getStructureTierTrait().getLayout().getPattern());
-                tiered = true;
-            } else {
-                this.pattern = pattern;
-                tiered = false;
-            }
+            // ADD 3.3 没有结构阶级/捕获区块，控制器的工作 pattern 就是最终 pattern。
+            this.pattern = pattern;
+            tiered = false;
             this.access = (TerminalDismantlePatternAccessor) this.pattern;
             this.controller = controller;
             this.player = player;
@@ -357,25 +346,7 @@ public final class TerminalDismantleTasks {
         }
 
         private boolean restoreCapturedBlocks() {
-            // The native restore calls getChunk before writing. Wait until every captured chunk is present.
-            LongOpenHashSet checkedChunks = new LongOpenHashSet();
-            var traits = controller.self().getTraits();
-            for (var trait : traits) {
-                if (!(trait instanceof StructureModifyTrait modify) || !modify.getHasRemovedStructure()) continue;
-                var captured = ((TerminalDismantleStructureModifyAccessor) (Object) modify).enhancedcore$removedStructure();
-                var positions = ((TerminalDismantleRemovedStructureAccessor) (Object) captured)
-                        .enhancedcore$capturedBlocks().keySet().iterator();
-                while (positions.hasNext()) {
-                    long pos = positions.nextLong();
-                    int x = BlockPos.getX(pos) >> 4;
-                    int z = BlockPos.getZ(pos) >> 4;
-                    if (checkedChunks.add(ChunkPos.asLong(x, z)) && level.getChunkSource().getChunkNow(x, z) == null)
-                        return false;
-                }
-            }
-            for (var trait : traits) {
-                if (trait instanceof StructureModifyTrait modify && modify.getHasRemovedStructure()) modify.restore();
-            }
+            // 3.3 不存在 StructureModifyTrait，无需等待或恢复被捕获的方块。
             return true;
         }
 

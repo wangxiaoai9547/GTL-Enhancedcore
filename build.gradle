@@ -24,6 +24,7 @@ base { archivesName = "GTL-Enhancedcore" }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
+    options.compilerArgs += ["-Xmaxerrs", "2000"]
 }
 
 minecraft {
@@ -87,10 +88,22 @@ jar {
     }
 }
 
+// ★ 必须 reobf：编译期用 official 映射（withStyle/CREATIVE_MODE_TAB），
+// 而 Forge 1.20.1 运行时是 SRG 名（m_130940_/f_xxxxx_）。不 reobf 的 jar 一进游戏就
+// NoSuchFieldError / NoSuchMethodError（2026-12-05 14:03 崩溃就是这个原因）。
+// FG 6 不会自动给 jar 挂 reobf，必须显式声明，否则 build 产物是不可用的。
+reobf {
+    jar {}
+}
+tasks.named("jar") { finalizedBy("reobfJar") }
+tasks.named("assemble") { dependsOn("reobfJar") }
+
 processResources {
     filteringCharset = 'UTF-8'
     inputs.property("modVersion", project.version)
     filesMatching("META-INF/mods.toml") { expand(version: project.version) }
+    // 手工备份文件（*.bak-YYYYMMDD）不能进 jar：META-INF 下多一份 mods.toml 变体会干扰排查。
+    exclude("**/*.bak-*")
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {
@@ -111,6 +124,17 @@ sourceSets {
         runtimeClasspath += output + compileClasspath
     }
     test { java.setSrcDirs([]); resources.setSrcDirs([]) }
+}
+
+// src/audit 里的取证工具还在引用已下线的 ADD 3.6.x API（PartKey / SceneRendering /
+// CommonUtils / GTLAddWorkableElectricMultipleRecipesMachine…），换成 ADD 3.3-fix15 后
+// 编译不过（179 个错误）。它本来就是「显式 opt-in、绝不进生产 jar」的辅助产物，
+// 所以默认构建整条 audit 链都不参与；需要时加 -PwithAudit 打开。
+def auditTaskNames = ["compileAuditJava", "processAuditResources", "auditClasses",
+                      "addMixinsToAuditRuntimeJar", "auditRuntimeJar",
+                      "configureReobfTaskForReobfAuditRuntimeJar", "reobfAuditRuntimeJar"] as Set
+tasks.configureEach { t ->
+    if (auditTaskNames.contains(t.name)) t.onlyIf { project.hasProperty("withAudit") }
 }
 
 tasks.register("regressionTest", JavaExec) {

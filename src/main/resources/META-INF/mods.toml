@@ -57,7 +57,8 @@ side = "BOTH"
 [[dependencies.gtl_enhancedcore]]
 modId = "gtladditions"
 mandatory = true
-versionRange = "[3.6.2Custom-fix1,)"
+# 过渡态：同时放行原版 3.3-fix15 与定制版 3.6.x，避免换 jar 时被 Forge 拒绝加载。
+versionRange = "[3.3,)"
 ordering = "AFTER"
 side = "BOTH"
 

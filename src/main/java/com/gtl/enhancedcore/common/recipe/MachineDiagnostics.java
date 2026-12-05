@@ -2,8 +2,6 @@ package com.gtl.enhancedcore.common.recipe;
 
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.IEnergyContainer;
-import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability;
-import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
@@ -15,11 +13,8 @@ import com.gtl.enhancedcore.common.machine.WeatherAnchorMachine;
 import com.gtl.enhancedcore.common.machine.WirelessChargerMachine;
 import com.gtl.enhancedcore.common.recipe.iv.IvNativeAccess;
 import com.gtl.enhancedcore.common.recipe.iv.IvMachineScope;
-import com.gtl.enhancedcore.common.recipe.iv.IvRecipeLogic;
 import java.math.BigInteger;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -45,8 +40,6 @@ public final class MachineDiagnostics {
         if (!workable.isFormed()) return List.of(Component.translatable("gtceu.multiblock.invalid_structure"));
         var logic = workable.getRecipeLogic();
         if (!workable.isRecipeLogicAvailable()) return List.of(text("parts_unloaded"));
-        if (logic instanceof IvRecipeLogic iv && !iv.isWorkingEnabled() && iv.getDiagnosticReason() != null)
-            return List.of(iv.getDiagnosticReason());
         if (!logic.isWorkingEnabled()) return List.of(text("paused"));
         if (machine instanceof WirelessChargerMachine charger) return singleton(charger.getDiagnostic());
         if (machine instanceof WeatherAnchorMachine weather) {
@@ -55,12 +48,6 @@ public final class MachineDiagnostics {
         }
         if (machine instanceof CausalityTerminalMachine terminal) return singleton(terminal.getDiagnostic());
         var details = new ArrayList<Component>();
-        if (logic instanceof IvRecipeLogic iv) {
-            addUnique(details, iv.getDiagnosticReason());
-            appendOrders(details, iv.getOrderSummary());
-            if (iv.getQueuedTasks() > 0 && iv.getInputPower() <= 0) addUnique(details, power(workable, 0));
-            return List.copyOf(details);
-        }
         if (machine instanceof WorkableElectricMultiblockMachine electric && IvMachineScope.nativeTarget(electric)) {
             var nativeLogic = (IvNativeAccess) logic;
             for (var reason : nativeLogic.iv$details()) addUnique(details, reason);
@@ -75,7 +62,6 @@ public final class MachineDiagnostics {
                     steam.getSteamStoredMb(), IndustrialSteamPlatformMachine.STEAM_PER_RECIPE_MB));
         if (logic.isWorking()) return List.of();
         if (logic instanceof RetryableRecipeLogic retryable) addUnique(details, retryable.getDiagnosticReason());
-        if (logic instanceof ThreadLimitedRecipeLogic threaded) addUnique(details, threaded.getDiagnosticReason());
         if (logic instanceof IRecipeStatus status) {
             addUnique(details, reason(workable, status.getWorkingStatus()));
             if (details.isEmpty()) addUnique(details, reason(workable, status.getRecipeStatus()));

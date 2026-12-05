@@ -7,29 +7,21 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.RecipeHelper;
 import com.gtl.enhancedcore.common.machine.galaxy.GalaxyLinks;
 import com.gtl.enhancedcore.common.machine.galaxy.GalaxyPower;
-import com.gtl.enhancedcore.common.machine.AddThreadMutableMachine;
-import com.gtl.enhancedcore.mixin.gtceu.IvNativeMutableAccessor;
-import com.gtl.enhancedcore.mixin.gtlcore.IvNativeAddMultipleAccessor;
-import com.gtl.enhancedcore.mixin.gtlcore.IvNativeMultipleAccessor;
-import com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleRecipesLogic;
-import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic;
-import com.gtladd.gtladditions.api.machine.logic.AddMutableRecipesLogic;
-import com.gtladd.gtladditions.api.machine.IGTLAddMultiRecipeMachine;
-import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine;
+import com.gtladd.gtladditions.api.machine.MultipleRecipesMachine;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe;
 import org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier;
 import org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic;
 
-/** Pure preparation for the stock multi-recipe engines; their searches withdraw inputs. */
+/** ADD 3.3 并发引擎的批次准备：只处理固定能量配方，搜索阶段不扣料。 */
 public final class GalaxyNativeRecipePreparation {
     private static final int BATCH_TICKS = 20;
     static final String EXACT_ENERGY_TAG = "gtle_galaxy_native_energy";
 
     private GalaxyNativeRecipePreparation() {}
 
-    /** Only fixed-energy work can shorten its window without changing tick IO or research. */
+    /** 只有固定能耗的工作能在不改 tick IO / 研究进度的前提下压缩窗口。 */
     public static boolean energyOnly(GTRecipe recipe) {
         return !recipe.data.getBoolean("duration_is_total_cwu")
                 && recipe.tickInputs.entrySet().stream().noneMatch(entry ->
@@ -37,82 +29,50 @@ public final class GalaxyNativeRecipePreparation {
                 && recipe.tickOutputs.values().stream().noneMatch(contents -> !contents.isEmpty());
     }
 
-    /** Preserve faster native processing while sharing the native 20-tick energy window. */
     public static int minimumDuration(GTRecipe recipe) {
         return energyOnly(recipe) ? Math.min(BATCH_TICKS, recipe.duration) : recipe.duration;
     }
 
-    /** Custom subclasses can own extra admission, energy or completion contracts. */
+    /** 3.3 的并发引擎都继承 gtlcore 的 MultipleRecipesLogic。 */
     public static boolean supports(RecipeLogic logic) {
-        Class<?> type = logic.getClass();
-        return type == MultipleRecipesLogic.class || type == MutableRecipesLogic.class
-                || type == AddMutableRecipesLogic.class || type == AddThreadMutableMachine.AddThreadRecipeLogic.class
-                || type == GTLAddMultipleRecipesLogic.class || type == ThreadLimitedRecipeLogic.class;
+        return logic instanceof MultipleRecipesLogic;
     }
 
-    /** Retains native predicates without matching or consuming shared inventories. */
+    /** 保留原生判定，但不匹配、不消耗共享库存。 */
     public static boolean allowed(RecipeLogic logic, GTRecipe recipe) {
         if (!supports(logic)) return true;
         var machine = (WorkableElectricMultiblockMachine) logic.getMachine();
         if (IGTRecipe.of(recipe).getEuTier() > GalaxyPower.tier(machine, machine.getTier())
                 || !recipe.checkConditions(logic).isSuccess()) return false;
-        if (logic instanceof MultipleRecipesLogic multiple && multiple.getDataCheck() != null
-                && !multiple.getDataCheck().test(recipe.data, machine)) return false;
-        if (logic instanceof MutableRecipesLogic<?>) {
-            var check = ((IvNativeMutableAccessor) logic).iv$recipeCheck();
-            if (check != null && !check.test(recipe, machine)) return false;
-        }
-        if (logic instanceof GTLAddMultipleRecipesLogic) {
-            var check = ((IvNativeAddMultipleAccessor) logic).iv$addRecipeCheck();
-            if (check != null && !check.test(recipe, machine)) return false;
-        }
-        return true;
+        var dataCheck = ((MultipleRecipesLogic) logic).getDataCheck();
+        return dataCheck == null || dataCheck.test(recipe.data, machine);
     }
 
-    /** Call once at final admission, never during candidate search or binary simulation. */
+    /** 只在最终准入时调用一次，绝不在候选搜索或二分模拟里调用。 */
     public static boolean beforeAdmission(RecipeLogic logic) {
         if (!supports(logic)) return true;
         var machine = (WorkableElectricMultiblockMachine) logic.getMachine();
-        if (logic instanceof MutableRecipesLogic<?> || logic instanceof GTLAddMultipleRecipesLogic) {
-            if (!machine.hasProxies() || machine.getOverclockVoltage() <= 0) return false;
-            if (machine instanceof IWirelessElectricMultiblockMachine wireless) {
-                var handler = wireless.getWirelessNetworkEnergyHandler();
-                if (handler != null && !handler.isOnline()) return false;
-            }
-        }
-        if (logic instanceof GTLAddMultipleRecipesLogic) {
-            var before = ((IvNativeAddMultipleAccessor) logic).iv$addBeforeWorking();
-            return before == null || before.test(machine);
-        }
-        return true;
+        return machine.hasProxies() && machine.getOverclockVoltage() > 0;
     }
 
     /**
-     * Projects one native batch onto its native minimum duration, retaining integer energy.
-     * Keep fractional native cost until all input copies have been allocated.
-     * Extra tick capabilities and total-CWU work keep their original scheduler.
+     * 把一个原生批次投影到原生最小时长，保留整数能量。
+     * 额外 tick 能力与 total-CWU 研究保持原调度器。
      */
     public static GTRecipe prepare(RecipeLogic logic, GTRecipe origin) {
         if (!supports(logic) || origin.duration <= 0 || !energyOnly(origin)) return null;
-        long baseEUt = logic instanceof MutableRecipesLogic<?>
-                ? ((IvNativeMutableAccessor) logic).iv$recipeEUt(origin) : RecipeHelper.getInputEUt(origin);
+        long baseEUt = RecipeHelper.getInputEUt(origin);
         if (baseEUt < 0) return null;
-        double multiplier = logic instanceof MutableRecipesLogic<?>
-                ? ((IvNativeMutableAccessor) logic).iv$euMultiplier()
-                : ((IvNativeMultipleAccessor) logic).iv$euMultiplier();
-        if (!Double.isFinite(multiplier) || multiplier < 0) return null;
         BigInteger baseEnergy = BigInteger.valueOf(baseEUt).multiply(BigInteger.valueOf(origin.duration));
-        BigDecimal exactEnergy = new BigDecimal(baseEnergy).multiply(BigDecimal.valueOf(multiplier));
+        BigDecimal exactEnergy = new BigDecimal(baseEnergy);
         BigInteger total = exactEnergy.toBigInteger();
-        int duration = logic instanceof GTLAddMultipleRecipesLogic
-                ? Math.max(1, ((IGTLAddMultiRecipeMachine) logic.getMachine()).getLimitedDuration()) : BATCH_TICKS;
-        BigInteger ticks = BigInteger.valueOf(duration);
+        BigInteger ticks = BigInteger.valueOf(BATCH_TICKS);
         BigInteger eut = total.add(ticks.subtract(BigInteger.ONE)).divide(ticks);
         GTRecipe prepared = origin.copy();
         prepared.data = origin.data.copy();
         RecipeExtensionCopier.copy(origin, prepared);
         prepared.tickInputs.remove(EURecipeCapability.CAP);
-        prepared.duration = duration;
+        prepared.duration = BATCH_TICKS;
         prepared.data.putString(EXACT_ENERGY_TAG, exactEnergy.toPlainString());
         prepared.data.putString(GalaxyPower.EU_TAG, eut.toString());
         prepared.data.putString(GalaxyPower.LEFT_TAG, total.toString());
@@ -120,11 +80,11 @@ public final class GalaxyNativeRecipePreparation {
         return prepared;
     }
 
-    /** ADD getters already include the connection's extra threads. */
+    /** ADD 3.3 的机器线程已包含连接加成之外的全部基准，这里只取机器口径。 */
     public static int threads(RecipeLogic logic) {
         if (!supports(logic)) return 0;
-        if (logic instanceof MutableRecipesLogic<?> mutable) return Math.max(1, mutable.getMultipleThreads());
-        if (logic instanceof GTLAddMultipleRecipesLogic add) return Math.max(1, add.getMultipleThreads());
-        return GalaxyLinks.nativeMultipleRecipeThreads((WorkableElectricMultiblockMachine) logic.getMachine());
+        var machine = logic.getMachine();
+        if (machine instanceof MultipleRecipesMachine multiple) return Math.max(1, multiple.getThread());
+        return GalaxyLinks.nativeMultipleRecipeThreads((WorkableElectricMultiblockMachine) machine);
     }
 }

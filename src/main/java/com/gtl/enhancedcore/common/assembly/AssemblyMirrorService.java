@@ -7,8 +7,8 @@ import appeng.api.parts.IPartHost;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gtl.enhancedcore.common.item.AssemblyManagerItem;
 import com.gtl.enhancedcore.common.recipe.iv.IvBuffers;
-import com.gtladd.gtladditions.common.machine.multiblock.part.MESuperPatternBufferPartMachine;
-import com.gtladd.gtladditions.common.machine.multiblock.part.MESuperPatternBufferProxyPartMachine;
+import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferPartMachine;
+import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferProxyPartMachine;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.Protection;
 import java.util.ArrayList;
@@ -111,7 +111,7 @@ public final class AssemblyMirrorService {
         List<AssemblyMirrorNetwork.Mirror> mirrors = new ArrayList<>();
         for (var source : network.sources) {
             String name = name(source);
-            boolean superBuffer = source instanceof MESuperPatternBufferPartMachine;
+            boolean superBuffer = source instanceof MEPatternBufferPartMachine;
             var positions = source.getBoundProxyPositions();
             int mirrorStart = mirrors.size();
             for (BlockPos pos : positions) {
@@ -121,7 +121,7 @@ public final class AssemblyMirrorService {
                 if (loaded && (!(machine instanceof MEPatternBufferProxyPartMachine proxy)
                         || !source.getPos().equals(proxy.getBufferPos()))) continue;
                 mirrors.add(new AssemblyMirrorNetwork.Mirror(pos, source.getPos(), name,
-                        loaded ? machine instanceof MESuperPatternBufferProxyPartMachine : superBuffer, loaded));
+                        loaded ? machine instanceof MEPatternBufferProxyPartMachine : superBuffer, loaded));
             }
             int count = mirrors.size() - mirrorStart;
             sources.add(new AssemblyMirrorNetwork.Source(source.getPos(), name, superBuffer, count,
@@ -177,7 +177,7 @@ public final class AssemblyMirrorService {
                 || proxy.getBufferPos() != null && !mayEdit(player, hand, proxy.getBufferPos())) return text("blocked");
         if (IvBuffers.isolated(source)) return text("iv_exclusive");
         if (!source.getMainNode().isActive()) return text("source_offline");
-        if (proxy instanceof MESuperPatternBufferProxyPartMachine && !(source instanceof MESuperPatternBufferPartMachine)) return text("type_mismatch");
+        if (proxy instanceof MEPatternBufferProxyPartMachine && !(source instanceof MEPatternBufferPartMachine)) return text("type_mismatch");
         var oldSource = proxy.getBufferPos() == null ? null : loadedMachine(player.serverLevel(), proxy.getBufferPos());
         proxy.setBuffer(source.getPos());
         proxy.markDirty(); source.markDirty();

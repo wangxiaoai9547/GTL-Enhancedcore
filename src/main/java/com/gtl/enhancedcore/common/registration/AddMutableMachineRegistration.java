@@ -57,9 +57,8 @@ public final class AddMutableMachineRegistration {
      * 不会被替换结构仓室谓词、不会显示「支持跨配方类型并行」。
      *
      * <p>上游它们都是普通 {@code WorkableElectricMultiblockMachine}：既不产生跨配方线程，
-     * 也不实现 ADD 的 {@code IThreadModifierMachine}（而 {@code ThreadPartMachine.addedToController()}
-     * 只在控制器实现该接口时才交付 Ω 线程，否则 {@code threadMultiplier = 0}）。
-     * 换成 ADD 可变机器后两点同时满足，线程口径为 128 + Ω（见 {@code AddThreadMutableMachine}）。
+     * 也没有 Ω 线程部件通道。换成 ADD 3.3 复合型机器后，基础线程来自 128 条跨配方线程，
+     * 天球连接站的额外线程由 {@code GalaxyLinks.threads} 统一叠加。
      */
     private static void applyThreadStacking() {
         applyAddThreads(MultiBlockMachineA.STAR_ULTIMATE_MATERIAL_FORGE_FACTORY, "star_ultimate_material_forge_factory",

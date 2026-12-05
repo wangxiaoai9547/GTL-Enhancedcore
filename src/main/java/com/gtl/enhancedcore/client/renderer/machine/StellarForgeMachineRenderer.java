@@ -1,6 +1,6 @@
 package com.gtl.enhancedcore.client.renderer.machine;
 
-import com.gtladd.gtladditions.api.client.scene.PartBounds;
+import com.gtl.enhancedcore.client.renderer.scene.PartBounds;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.client.renderer.machine.WorkableCasingMachineRenderer;

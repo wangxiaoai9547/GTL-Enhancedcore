@@ -7,14 +7,9 @@ import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.logic.OCParams;
 import com.gregtechceu.gtceu.api.recipe.logic.OCResult;
-import com.gregtechceu.gtceu.api.recipe.OverclockingLogic;
-import com.gregtechceu.gtceu.api.recipe.RecipeHelper;
-import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
-import com.gtl.enhancedcore.common.machine.PlusFactoryMachine;
 import java.util.List;
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe;
 import org.gtlcore.gtlcore.api.recipe.IAdvancedOCResult;
-import org.gtlcore.gtlcore.common.data.GTLRecipeModifiers;
 
 /** Processing policy kept separate from machine registration. */
 public final class MachineRecipeModifiers {
@@ -39,25 +34,6 @@ public final class MachineRecipeModifiers {
         result.init(result.getEut(), result.getDuration(), 1, 0L, baseOcLevel);
         IGTRecipe.of(recipe).setBatchProcessed(true);
         return recipe;
-    }
-
-    public static GTRecipe plusFactory(MetaMachine machine, GTRecipe recipe, OCParams params, OCResult result) {
-        if (!(machine instanceof WorkableElectricMultiblockMachine workable)) return recipe;
-        GTRecipe reduced = GTLRecipeModifiers.reduction(machine, recipe,
-                PlusFactoryMachine.ENERGY_MULTIPLIER,
-                PlusFactoryMachine.DURATION_MULTIPLIER);
-        if (reduced == null) return null;
-        int parallel = machine instanceof PlusFactoryMachine plus ? plus.getMaxParallel()
-                : PlusFactoryMachine.BASE_PARALLEL;
-        long baseEUt = RecipeHelper.getInputEUt(reduced);
-        long maxVoltage = machine instanceof PlusFactoryMachine plus ? plus.getOverclockVoltage() : Long.MAX_VALUE;
-        if (baseEUt > 0L && maxVoltage > 0L) parallel = (int) Math.min(parallel, maxVoltage / baseEUt);
-        parallel = Math.max(1, parallel);
-        GTRecipe paralleled = com.gregtechceu.gtceu.common.data.GTRecipeModifiers
-                .accurateParallel(machine, reduced, parallel, false).getFirst();
-        if (paralleled == null) return null;
-        return RecipeHelper.applyOverclock(OverclockingLogic.NON_PERFECT_OVERCLOCK_SUBTICK, paralleled,
-                workable.getOverclockVoltage(), params, result);
     }
 
     public static GTRecipe maintenance(MetaMachine machine, GTRecipe recipe, OCParams params, OCResult result) {

@@ -8,8 +8,6 @@ import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.logic.*;
 import com.gtl.enhancedcore.common.machine.galaxy.GalaxyLinks;
 import com.gtl.enhancedcore.common.machine.galaxy.GalaxyPower;
-import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic;
-import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper;
 import java.math.BigInteger;
 import java.util.*;
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe;
@@ -38,8 +36,7 @@ public final class GalaxyRecipeBatch {
     }
     private GalaxyRecipeBatch() {}
     public static boolean applicable(RecipeLogic logic) {
-        return !(logic instanceof MultipleRecipesLogic) && !(logic instanceof MutableRecipesLogic<?>)
-                && !(logic instanceof com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleRecipesLogic)
+        return !(logic instanceof MultipleRecipesLogic)
                 && logic.getMachine() instanceof WorkableElectricMultiblockMachine m && GalaxyLinks.active(m);
     }
     public static GTRecipe find(WorkableElectricMultiblockMachine machine, RecipeLogic logic, int rotation) {
@@ -247,7 +244,7 @@ public final class GalaxyRecipeBatch {
         BigInteger energy = GalaxyPower.eut(recipe).multiply(BigInteger.valueOf(parallel));
         copy.tickInputs.remove(EURecipeCapability.CAP);
         org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier.copy(recipe, copy);
-        GTRecipe scaled=RecipeCalculationHelper.INSTANCE.multipleRecipe(copy,parallel);
+        GTRecipe scaled=RecipeMath.multipleRecipe(copy,parallel);
         scaled.data = copy.data.copy();
         scaled.data.putString(GalaxyPower.EU_TAG, energy.toString());
         if (recipe.data.contains(GalaxyPower.LEFT_TAG))

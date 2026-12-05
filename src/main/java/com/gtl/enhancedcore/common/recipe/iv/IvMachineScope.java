@@ -5,7 +5,6 @@ import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMa
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gtl.enhancedcore.common.machine.TieredParallelMachine;
-import com.gtladd.gtladditions.api.machine.IThreadModifierMachine;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -153,10 +152,9 @@ public final class IvMachineScope {
             boolean batch = id != null && BATCH_IDS.contains(id.getPath());
             return grantGalaxyThreads(machine, batch ? batchThreads(modifier) : nativeThreads(modifier));
         }
-        if (machine.getRecipeLogic() instanceof com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic<?> mutable && mutable.isMultipleRecipeMode())
-            return Math.max(1, mutable.getMultipleThreads());
-        if (machine.getRecipeLogic() instanceof com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleRecipesLogic gtlAdd)
-            return Math.max(1, gtlAdd.getMultipleThreads());
+        if (machine instanceof com.gtladd.gtladditions.api.machine.MultipleRecipesMachine multiple) {
+            return grantGalaxyThreads(machine, Math.max(1, multiple.getThread()));
+        }
         return grantGalaxyThreads(machine, batching(machine) ? upstreamBatchThreads(modifier) : nativeThreads(modifier));
     }
     private static int grantGalaxyThreads(WorkableMultiblockMachine machine, int base) {
@@ -209,22 +207,11 @@ public final class IvMachineScope {
     }
 
     /**
-     * 天球分歧引擎（Ω）附加线程，叠加而非覆盖。
-     *
-     * <p>ADD 的 {@code ThreadPartMachine.addedToController} 只在控制器实现 {@code IThreadModifierMachine}
-     * 时计算部件线程；本白名单中允许安装 Ω 的 11 台均通过 ADD soft interface 或 mutable 类实现接口。
-     * 部件扫描仅作为已生效线程的兜底读取，不能使不支持 Ω 的结构凭空获得线程。
+     * 天球分歧引擎（Ω）附加线程。ADD 3.3 没有 Ω 线程修改部件，
+     * 额外线程统一由天球连接站（{@code GalaxyLinks.threads}）发放，此处恒为 0。
      */
     public static int modifierThreads(WorkableMultiblockMachine machine) {
-        if (machine instanceof IThreadModifierMachine modifier && modifier.getAdditionalThread() > 0)
-            return modifier.getAdditionalThread();
-        int total = 0;
-        for (var part : machine.getParts()) {
-            if (part instanceof com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart threadPart) {
-                total = (int)Math.min(Integer.MAX_VALUE, (long)total + Math.max(0, threadPart.getThreadCount()));
-            }
-        }
-        return total;
+        return 0;
     }
     public static long budget(WorkableMultiblockMachine machine) {
         return IvNativeCapacity.budget(parallel(machine, null), crossRecipeEnabled(machine) ? threads(machine) : 1);
@@ -251,15 +238,10 @@ public final class IvMachineScope {
                 && com.gtl.enhancedcore.common.machine.galaxy.GalaxyLinks.unlimited(electric);
     }
     public static boolean batching(WorkableMultiblockMachine machine) {
-        return machine.getRecipeLogic() instanceof org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic
-                || machine.getRecipeLogic() instanceof com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic<?> mutable && mutable.isMultipleRecipeMode();
+        return machine.getRecipeLogic() instanceof org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic;
     }
     public static boolean unmeteredBatch(WorkableMultiblockMachine machine,
                                          com.gregtechceu.gtceu.api.recipe.GTRecipe recipe) {
-        // GTLAdd's atomic-factory calculateParallel returns (all available fuel recipes, 0).
-        return machine.getDefinition().getId().equals(new ResourceLocation("gtceu", "atomic_energy_excitation_plant"))
-                && machine.getRecipeLogic() instanceof com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic<?> mutable
-                && mutable.isMultipleRecipeMode()
-                && recipe.recipeType == org.gtlcore.gtlcore.common.data.GTLRecipeTypes.FUEL_REFINING_RECIPES;
+        return false;
     }
 }

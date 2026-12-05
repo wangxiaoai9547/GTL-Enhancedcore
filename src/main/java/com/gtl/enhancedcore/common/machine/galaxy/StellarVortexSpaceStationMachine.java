@@ -18,8 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import org.gtlcore.gtlcore.utils.MachineIO;
 
 /** Eye-of-Harmony ownership/payment path, charged once per running server tick. */
-public class StellarVortexSpaceStationMachine extends NoEnergyMultiblockMachine implements IMachineLife,
-        com.gtladd.gtladditions.api.machine.IAstralArrayInteractionMachine {
+public class StellarVortexSpaceStationMachine extends NoEnergyMultiblockMachine implements IMachineLife {
     private static final ManagedFieldHolder FIELDS = new ManagedFieldHolder(StellarVortexSpaceStationMachine.class, NoEnergyMultiblockMachine.MANAGED_FIELD_HOLDER);
     public static final long EU_PER_TICK = GTValues.V[GTValues.MAX];
     @Persisted @DescSynced private UUID userId;
@@ -97,8 +96,8 @@ public class StellarVortexSpaceStationMachine extends NoEnergyMultiblockMachine 
         });
     }
     public long getFieldStart() { return fieldStart; }
-    @Override public int getAstralArrayCount() { return astralArrayCount; }
-    @Override public int increaseAstralArrayCount(int amount) {
+    public int getAstralArrayCount() { return astralArrayCount; }
+    public int increaseAstralArrayCount(int amount) {
         if (amount <= 0 || astralArrayCount >= GalaxyLinks.REQUIRED_ARRAYS) return 0;
         int accepted = Math.min(amount, GalaxyLinks.REQUIRED_ARRAYS - astralArrayCount);
         astralArrayCount += accepted;

@@ -145,7 +145,7 @@ public final class SpecialMachineRegistration {
                 .appearanceBlock(() -> requiredBlockBlock("gtlcore:iridium_casing"))
                 .recipeTypes(GTLRecipeTypes.FISSION_REACTOR_RECIPES)
                 // 与上游 ADD 的并行仓类机器保持一致：只挂 PARALLEL_HATCH。
-                // GTLAddMultipleRecipesLogic 内部已自带并行与超频结算，再叠加电压超频修饰器
+                // ADD 3.3 的 MultipleRecipesLogic 内部已自带并行与超频结算，再叠加电压超频修饰器
                 // 会重复超频（对照 quantum_syphon_matrix 等 ADD 机器均只用此一个修饰器）。
                 .recipeModifier(GTRecipeModifiers.PARALLEL_HATCH)
                 .pattern(GTLStructures::highFluxBreederReactor)
@@ -235,7 +235,7 @@ public final class SpecialMachineRegistration {
      */
     public static MultiblockMachineDefinition registerVoidConstrainedMiningField() {
         return GTLEnhancedcore.REGISTRATE
-                .multiblock("void_constrained_mining_field", holder -> new WorkableElectricMultiblockMachine(holder))
+                .multiblock("void_constrained_mining_field", holder -> new VoidConstrainedMiningFieldMachine(holder))
                 .langValue("虚空约束采矿场")
                 .rotationState(RotationState.NON_Y_AXIS)
                 .appearanceBlock(() -> requiredBlockBlock("gtceu:solid_machine_casing"))

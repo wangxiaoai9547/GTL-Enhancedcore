@@ -61,7 +61,7 @@ public final class GalaxyIndependentRecipeEngine {
         // traits share the GTCEu lifecycle; do not claim arbitrary custom recipe engines.
         Class<?> type = logic.getClass();
         if (type != RecipeLogic.class && type != RetryableRecipeLogic.class
-                && type != PlusFactoryRecipeLogic.class && !GalaxyNativeRecipePreparation.supports(logic)) return false;
+                && !GalaxyNativeRecipePreparation.supports(logic)) return false;
         if (!(logic.getMachine() instanceof WorkableElectricMultiblockMachine machine)
                 || machine instanceof com.gtl.enhancedcore.common.machine.ExtremeReactorMachine
                 || machine.getRecipeType().isFuelRecipeType()

@@ -107,3 +107,5 @@ build_log.txt
 # Pack-facing promo materials kept outside the code repository
 /GTL增强版介绍.html
 /模组介绍·玩家版.md
+# 手工备份（mods.toml.bak-YYYYMMDD / local-dependencies.json.bak-YYYYMMDD 等）不入库
+*.bak-*

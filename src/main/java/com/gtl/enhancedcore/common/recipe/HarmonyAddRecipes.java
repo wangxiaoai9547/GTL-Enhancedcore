@@ -6,11 +6,7 @@ import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gtl.enhancedcore.common.config.MachineOverrideConfig;
-import com.gtladd.gtladditions.api.machine.IHarmonyMachineAccessor;
-import com.gtladd.gtladditions.common.data.ParallelData;
 import com.gtladd.gtladditions.common.machine.multiblock.controller.ArcanicAstrograph;
-import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper;
-import it.unimi.dsi.fastutil.longs.LongLongPair;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -25,7 +21,7 @@ import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper;
 import org.gtlcore.gtlcore.common.data.GTLRecipeTypes;
 import org.gtlcore.gtlcore.common.machine.multiblock.electric.HarmonyMachine;
 
-/** ADD allocation for the two no-energy Harmony controllers; their native entities stay intact. */
+/** 「和谐之眼」的 ADD 3.3 合批：原生机器实体不变，只把多条宇宙模拟配方合成一次启动。 */
 public final class HarmonyAddRecipes {
     public static final int THREADS = 128;
     public static final String RECIPE_COUNT = "gtleHarmonyAddRecipeCount";
@@ -39,10 +35,9 @@ public final class HarmonyAddRecipes {
                 || id.getNamespace().equals("gtladditions") && id.getPath().equals("arcanic_astrograph");
     }
 
-    /** One native startup payment per admitted recipe; Arcanic retains its native per-recipe parallel. */
+    /** 每个被准入的配方只扣一次启动；Arcanic 保留其原生并行。 */
     public static GTRecipe cosmos(HarmonyMachine owner, RecipeLogic logic) {
         if (!owner.hasProxies()) return null;
-        var access = (IHarmonyMachineAccessor) owner;
         var candidates = new ArrayList<GTRecipe>();
         var lock = (ILockRecipe) logic;
         if (lock.isLock() && lock.getLockRecipe() != null) {
@@ -52,8 +47,6 @@ public final class HarmonyAddRecipes {
             var iterator = GTLRecipeTypes.COSMOS_SIMULATION_RECIPES.getLookup().getRecipeIterator(owner,
                     recipe -> RecipeRunnerHelper.matchRecipe(owner, recipe)
                             && recipe.checkConditions(logic).isSuccess());
-            // ADD enables exhaustive traversal automatically only for electric Mutable/Multiple
-            // logic. Harmony is a NoEnergy controller, so opt this iterator into the same API.
             ((IAdditionalRecipeIterator) iterator).setUseDiveIngredientTreeFind(true);
             var distinct = new LinkedHashSet<GTRecipe>();
             while (iterator.hasNext()) distinct.add(iterator.next());
@@ -64,37 +57,31 @@ public final class HarmonyAddRecipes {
             lock.setLockRecipe(candidates.getFirst());
             candidates.subList(1, candidates.size()).clear();
         }
-        var prepared = new ArrayList<GTRecipe>(candidates.size());
+        long maximum = maximumParallel(owner);
+        var preview = new ArrayList<GTRecipe>();
         for (var recipe : candidates) {
             if (!RecipeRunnerHelper.matchRecipeInput(owner, recipe) || !recipe.checkConditions(logic).isSuccess()) continue;
-            var copy = access.applyCreateDataOutput(recipe);
-            copy.duration = access.getHarmonyDuration();
-            prepared.add(copy);
+            long parallel = IParallelLogic.getMaxParallel(owner, recipe, maximum);
+            if (parallel <= 0) continue;
+            GTRecipe scaled = RecipeMath.multipleRecipe(recipe.copy(), parallel);
+            if (!RecipeRunnerHelper.matchRecipeInput(owner, scaled)) continue;
+            preview.add(scaled);
+            // 合并后的输出必须放得下；放不下就丢弃这一条，不消耗已准入的部分。
+            if (!RecipeRunnerHelper.matchRecipeOutput(owner, merge(preview))) preview.removeLast();
         }
-        var preview = new ArrayList<GTRecipe>();
-        long maximum = owner instanceof ArcanicAstrograph astrograph ? astrograph.getParallelAmount() : 1L;
-        // ADD settles output chances and consumes each admitted input once. A consumed ParallelData
-        // is never submitted to the native setup path a second time with those inputs attached.
-        ParallelData data = RecipeCalculationHelper.INSTANCE.calculateParallelsWithGreedyAllocation(
-                prepared, THREADS, owner, (recipe, remaining) -> {
-                    long parallel = IParallelLogic.getMaxParallel(owner, recipe, maximum);
-                    if (parallel <= 0) return LongLongPair.of(0, 0);
-                    var scaled = RecipeCalculationHelper.INSTANCE.multipleRecipe(recipe.copy(), parallel);
-                    if (!RecipeRunnerHelper.matchRecipeInput(owner, scaled)) return LongLongPair.of(0, 0);
-                    preview.add(scaled);
-                    var proposed = merge(preview);
-                    if (!RecipeRunnerHelper.matchRecipeOutput(owner, proposed) || !access.consumeCosmosStartup()) {
-                        preview.removeLast();
-                        return LongLongPair.of(0, 0);
-                    }
-                    return LongLongPair.of(parallel, 1);
-                }, RecipeCalculationHelper.INSTANCE::multipleRecipe);
-        if (data == null) return null;
-        GTRecipe batch = merge(data.getProcessedRecipeList());
-        batch.data.putInt(RECIPE_COUNT, data.getOriginRecipeList().size());
-        IGTRecipe.of(batch).setRealParallels(java.util.Arrays.stream(data.getParallels()).sum());
+        if (preview.isEmpty()) return null;
+        GTRecipe batch = merge(preview);
+        batch.data.putInt(RECIPE_COUNT, preview.size());
+        long operations = 0;
+        for (GTRecipe recipe : preview) operations = Math.addExact(operations, Math.max(1, IGTRecipe.of(recipe).getRealParallels()));
+        IGTRecipe.of(batch).setRealParallels(operations);
         IGTRecipe.of(batch).setBatchProcessed(true);
         return batch;
+    }
+
+    private static long maximumParallel(HarmonyMachine owner) {
+        if (!(owner instanceof ArcanicAstrograph astrograph) || owner.getLevel() == null) return 1L;
+        return Math.max(1, ArcanicAstrograph.Companion.getMachineParallel(owner.getLevel(), astrograph));
     }
 
     private static GTRecipe merge(List<GTRecipe> recipes) {

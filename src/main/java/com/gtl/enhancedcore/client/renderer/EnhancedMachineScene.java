@@ -1,9 +1,9 @@
 package com.gtl.enhancedcore.client.renderer;
 
 import com.gtl.enhancedcore.GTLEnhancedcore;
-import com.gtladd.gtladditions.api.client.scene.PartKey;
-import com.gtladd.gtladditions.api.client.scene.ProviderHandle;
-import com.gtladd.gtladditions.api.client.scene.SceneRendering;
+import com.gtl.enhancedcore.client.renderer.scene.PartKey;
+import com.gtl.enhancedcore.client.renderer.scene.ProviderHandle;
+import com.gtl.enhancedcore.client.renderer.scene.SceneRendering;
 import net.minecraft.core.BlockPos;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import snownee.jade.api.BlockAccessor;
 
 /** ADD's existing Jade rows consume these same keys for the two no-energy controllers. */
-@Mixin(targets = "com.gregtechceu.gtceu.integration.jade.provider.ParallelProvider", remap = false, priority = 850)
+@Mixin(value = com.gregtechceu.gtceu.integration.jade.provider.ParallelProvider.class, remap = false, priority = 850)
 public abstract class HarmonyAddParallelProviderMixin {
     @Inject(method = "appendServerData(Lnet/minecraft/nbt/CompoundTag;Lsnownee/jade/api/BlockAccessor;)V",
             at = @At("TAIL"), require = 1, allow = 1)
@@ -20,7 +20,9 @@ public abstract class HarmonyAddParallelProviderMixin {
         if (!(accessor.getBlockEntity() instanceof MetaMachineBlockEntity entity)
                 || !(entity.getMetaMachine() instanceof HarmonyMachine machine)
                 || !HarmonyAddRecipes.enabled(machine) || !machine.isFormed()) return;
-        data.putLong("parallel", machine instanceof ArcanicAstrograph astrograph ? astrograph.getParallelAmount() : 1L);
+        long parallel = machine instanceof ArcanicAstrograph astrograph && machine.getLevel() != null
+                ? ArcanicAstrograph.Companion.getMachineParallel(machine.getLevel(), astrograph) : 1L;
+        data.putLong("parallel", Math.max(1L, parallel));
         data.putLong("threads", HarmonyAddRecipes.THREADS);
     }
 }

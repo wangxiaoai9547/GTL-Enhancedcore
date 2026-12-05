@@ -109,11 +109,6 @@ public final class IvBuffers {
         ((IvBufferAccess)(Object)buffer).iv$syncDedicated(true);
         refresh(buffer); return true;
     }
-    /** Retain the published signature for integrations compiled before the compatibility API. */
-    public static boolean bind(com.gtladd.gtladditions.common.machine.multiblock.part.MESuperPatternBufferPartMachine buffer,
-                               WorkableMultiblockMachine machine) {
-        return bind((MEPatternBufferPartMachine) buffer, machine);
-    }
     private static boolean rejectBind(MEPatternBufferPartMachineBase buffer, String reason) {
         IvBufferState state = state(buffer);
         if (!reason.equals(state.message)) IvTaskLog.event(buffer, null, "BIND", "WAIT", "reason", reason,
@@ -286,11 +281,6 @@ public final class IvBuffers {
         } catch (RuntimeException failure) {
             state.message = "gtl_enhancedcore.diagnostic.iv_receive"; IvTaskLog.error(buffer, null, "RECEIVE", failure); return false;
         }
-    }
-    /** Retain the published signature for integrations compiled before the compatibility API. */
-    public static boolean push(com.gtladd.gtladditions.common.machine.multiblock.part.MESuperPatternBufferPartMachine buffer,
-                               IPatternDetails details, KeyCounter[] holders) {
-        return push((MEPatternBufferPartMachine) buffer, details, holders);
     }
     private static boolean reject(MEPatternBufferPartMachineBase buffer, String request, String reason) {
         IvBuffers.state(buffer).message = reason;

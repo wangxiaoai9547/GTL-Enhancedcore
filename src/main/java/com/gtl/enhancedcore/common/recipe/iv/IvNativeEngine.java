@@ -2,7 +2,6 @@ package com.gtl.enhancedcore.common.recipe.iv;
 
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.*;
-import com.gregtechceu.gtceu.api.capability.IEnergyContainer;
 import com.gregtechceu.gtceu.api.capability.IDataAccessHatch;
 import com.gregtechceu.gtceu.api.capability.recipe.*;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
@@ -17,10 +16,9 @@ import com.gregtechceu.gtceu.common.recipe.condition.ResearchCondition;
 import com.gtl.enhancedcore.common.util.FairRecipeSelector;
 import com.gtl.enhancedcore.common.recipe.GridEnergyInputs;
 import com.gtl.enhancedcore.common.recipe.MachineDiagnostics;
-import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine;
-import com.gtladd.gtladditions.api.machine.trait.IWirelessNetworkEnergyHandler;
+import com.gtl.enhancedcore.common.recipe.RecipeMath;
+import com.gtl.enhancedcore.common.machine.galaxy.GalaxyWirelessEnergyHandler;
 import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferPartMachine;
-import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper;
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack;
 import java.math.*;
 import java.util.*;
@@ -193,7 +191,7 @@ public final class IvNativeEngine {
                     Math.max(0, energy.getInputAmperage())));
         return IvNativeRecoveryState.inputPower(sources);
     }
-    private boolean powerReady(Ref ref, BigInteger payment, IWirelessNetworkEnergyHandler wireless, long availablePower) {
+    private boolean powerReady(Ref ref, BigInteger payment, GalaxyWirelessEnergyHandler wireless, long availablePower) {
         if (!(machine instanceof WorkableElectricMultiblockMachine)) return payment.signum() == 0;
         if (wireless != null) {
             if (!wireless.isOnline()) {
@@ -280,12 +278,9 @@ public final class IvNativeEngine {
             ComputationNetwork.forget(machine);
         publish(all);
     }
-    private IWirelessNetworkEnergyHandler wireless() {
-        if (!(machine instanceof WorkableElectricMultiblockMachine)) return null;
-        var galaxy = com.gtl.enhancedcore.common.machine.galaxy.GalaxyWirelessEnergyHandler.forMachine((WorkableElectricMultiblockMachine) machine);
-        if (galaxy != null) return galaxy;
-        return IvMachineScope.batching(machine) && machine instanceof IWirelessElectricMultiblockMachine wireless
-                ? wireless.getWirelessNetworkEnergyHandler() : null;
+    private GalaxyWirelessEnergyHandler wireless() {
+        if (!(machine instanceof WorkableElectricMultiblockMachine electric)) return null;
+        return GalaxyWirelessEnergyHandler.forMachine(electric);
     }
     private boolean lockAllows(Ref ref) {
         var job = ref.job;
@@ -297,11 +292,6 @@ public final class IvNativeEngine {
     }
     private boolean allowed(Ref ref) {
         var job = ref.job;
-        if (logic instanceof com.gtl.enhancedcore.mixin.gtlcore.IvNativeAddMultipleAccessor add
-                && add.iv$addBeforeWorking() != null && !add.iv$addBeforeWorking().test(machine)) {
-            waiting(ref, "gtl_enhancedcore.diagnostic.conditions", nativeDetail("startup", job.recipe.id.toString()));
-            return false;
-        }
         if (!lockAllows(ref)) return false;
         if (machine instanceof WorkableElectricMultiblockMachine && IGTRecipe.of(job.recipe).getEuTier() > ((WorkableElectricMultiblockMachine) machine).getTier()) {
             waiting(ref, "gtl_enhancedcore.diagnostic.voltage", nativeDetail("voltage", IGTRecipe.of(job.recipe).getEuTier(), ((WorkableElectricMultiblockMachine) machine).getTier()));
@@ -317,22 +307,6 @@ public final class IvNativeEngine {
             Component detail = nativeDetail("data", job.recipe.id.toString());
             if (job.recipe.data.contains("ebf_temp") && machine instanceof CoilWorkableElectricMultiblockMachine coil) {
                 long available = (long)coil.getCoilType().getCoilTemperature() + 100L * Math.max(0, ((WorkableElectricMultiblockMachine) machine).getTier() - 2);
-                if (job.recipe.data.getInt("ebf_temp") > available)
-                    detail = nativeDetail("temperature", job.recipe.data.getInt("ebf_temp"), available);
-            }
-            waiting(ref, "gtl_enhancedcore.diagnostic.conditions", detail); return false;
-        }
-        if (logic instanceof com.gtl.enhancedcore.mixin.gtceu.IvNativeMutableAccessor mutable
-                && mutable.iv$recipeCheck() != null && !mutable.iv$recipeCheck().test(job.recipe, machine)) {
-            waiting(ref, "gtl_enhancedcore.diagnostic.conditions", dataDetail(job)); return false;
-        }
-        if (logic instanceof com.gtl.enhancedcore.mixin.gtlcore.IvNativeAddMultipleAccessor add
-                && add.iv$addRecipeCheck() != null && !add.iv$addRecipeCheck().test(job.recipe, machine)) {
-            Component detail = dataDetail(job);
-            if (job.recipe.data.contains("ebf_temp") && machine instanceof
-                    com.gtladd.gtladditions.api.machine.multiblock.GTLAddCoilWorkableElectricMultipleRecipesMultiblockMachine coil) {
-                long available = (long)coil.getCoilType().getCoilTemperature()
-                        + 100L * Math.max(0, ((WorkableElectricMultiblockMachine) machine).getTier() - 2);
                 if (job.recipe.data.getInt("ebf_temp") > available)
                     detail = nativeDetail("temperature", job.recipe.data.getInt("ebf_temp"), available);
             }
@@ -398,12 +372,11 @@ public final class IvNativeEngine {
         return ((com.gtl.enhancedcore.mixin.gtlcore.IvNativeMultipleAccessor)multiple).iv$euMultiplier();
     }
     private double multiplier() {
-        return logic instanceof MultipleRecipesLogic multiple ? multiplier(multiple)
-                : ((com.gtl.enhancedcore.mixin.gtceu.IvNativeMutableAccessor)logic).iv$euMultiplier();
+        // 3.3 只有 gtlcore 的 MultipleRecipesLogic 暴露 euMultiplier；其余按 1 处理。
+        return logic instanceof MultipleRecipesLogic multiple ? multiplier(multiple) : 1.0D;
     }
     private long batchEUt(GTRecipe recipe) {
-        return logic instanceof com.gtl.enhancedcore.mixin.gtceu.IvNativeMutableAccessor mutable
-                ? mutable.iv$recipeEUt(recipe) : RecipeHelper.getInputEUt(recipe);
+        return RecipeHelper.getInputEUt(recipe);
     }
     private void prepare(Ref ref, long granted, long capacity, String cycle) {
         var job = ref.job;
@@ -428,7 +401,7 @@ public final class IvNativeEngine {
                     scaleSource.tickInputs.remove(EURecipeCapability.CAP);
                 }
                 if (wireless != null) {
-                    scaled = RecipeCalculationHelper.INSTANCE.multipleRecipe(scaleSource, parallel);
+                    scaled = RecipeMath.multipleRecipe(scaleSource, parallel);
                     BigInteger cost = BigDecimal.valueOf(job.recipe.duration * multiplier())
                             .multiply(BigDecimal.valueOf(batchEUt(job.recipe)))
                             .multiply(BigDecimal.valueOf(parallel)).toBigInteger();
@@ -464,8 +437,8 @@ public final class IvNativeEngine {
                         if (capacity != 0) capacity = parallel;
                     }
                     double cost = operationCost * parallel;
-                    scaled = RecipeCalculationHelper.INSTANCE.multipleRecipe(scaleSource, parallel);
-                    timing = RecipeCalculationHelper.INSTANCE.buildNormalRecipe(List.of(), List.of(), cost, power, 20);
+                    scaled = RecipeMath.multipleRecipe(scaleSource, parallel);
+                    timing = RecipeMath.buildNormalRecipe(List.of(), List.of(), cost, power, 20);
                 }
             } else {
                 var context = new IvNativeMatchContext(machine, job.inventory, virtual, job.remaining, granted);
@@ -588,7 +561,7 @@ public final class IvNativeEngine {
         GTRecipe copy = recipe.copy(); copy.data = recipe.data.copy();
         RecipeExtensionCopier.copy(recipe, copy);
         copy.tickInputs.remove(EURecipeCapability.CAP);
-        GTRecipe repeated = RecipeCalculationHelper.INSTANCE.multipleRecipe(copy, repeats);
+        GTRecipe repeated = RecipeMath.multipleRecipe(copy, repeats);
         IGTRecipe.of(repeated).setRealParallels(Math.multiplyExact(
                 Math.max(1, IGTRecipe.of(recipe).getRealParallels()), repeats));
         return repeated;

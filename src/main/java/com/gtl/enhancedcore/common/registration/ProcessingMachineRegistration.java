@@ -17,7 +17,6 @@ import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTRecipeModifiers;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gtladd.gtladditions.api.machine.GTLAddPartAbility;
 import com.gtl.enhancedcore.GTLEnhancedcore;
 import java.util.function.Function;
 import com.gtl.enhancedcore.common.data.machines.multiblock.LargeFurnaceStructure.LargeFurnaceStructure;
@@ -55,8 +54,7 @@ public final class ProcessingMachineRegistration {
                                 .or(Predicates.abilities(PartAbility.EXPORT_ITEMS).setPreviewCount(1))
                                 .or(Predicates.abilities(PartAbility.INPUT_ENERGY).setPreviewCount(1).setMaxGlobalLimited(2))
                                 .or(Predicates.abilities(PartAbility.MAINTENANCE).setPreviewCount(1).setMaxGlobalLimited(1))
-                                .or(Predicates.abilities(PartAbility.PARALLEL_HATCH).setPreviewCount(1).setMaxGlobalLimited(1))
-                                .or(Predicates.abilities(GTLAddPartAbility.INSTANCE.getTHREAD_MODIFIER()).setPreviewCount(1).setMaxGlobalLimited(1)))
+                                .or(Predicates.abilities(PartAbility.PARALLEL_HATCH).setPreviewCount(1).setMaxGlobalLimited(1)))
                         .where('J', requiredBlock("gtceu:steel_block"))
                         .where('E', requiredBlock("gtceu:firebricks"))
                         .where('D', requiredBlock("gtceu:coke_oven_bricks"))

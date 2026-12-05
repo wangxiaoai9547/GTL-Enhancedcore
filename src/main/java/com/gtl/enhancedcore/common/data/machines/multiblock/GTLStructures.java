@@ -8,11 +8,9 @@ import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.pattern.BlockPattern;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.api.pattern.TraceabilityPredicate;
-import com.gtladd.gtladditions.api.machine.GTLAddPartAbility;
 import com.gtl.enhancedcore.common.structure.StructurePatterns;
 import com.gtl.enhancedcore.common.structure.StarCoreStripperStructure;
 import com.gtl.enhancedcore.common.structure.HighFluxBreederReactorStructure;
-import com.gtl.enhancedcore.common.recipe.iv.IvBufferRegistry;
 import com.gtl.enhancedcore.common.data.machines.multiblock.BxjljzStructure.BxjljzStructure;
 import com.gtl.enhancedcore.common.data.machines.multiblock.VoidConstrainedMiningFieldStructure.VoidConstrainedMiningFieldStructure;
 import com.gtl.enhancedcore.common.data.machines.multiblock.DragonFieldProliferationCoreStructure.DragonFieldProliferationCoreStructure;
@@ -426,10 +424,7 @@ public final class GTLStructures {
                         .or(Predicates.abilities(PartAbility.PARALLEL_HATCH).setPreviewCount(1).setMaxGlobalLimited(1))
                         .or(Predicates.abilities(PartAbility.IMPORT_ITEMS).setPreviewCount(1))
                         .or(Predicates.abilities(PartAbility.IMPORT_FLUIDS).setPreviewCount(1))
-                        .or(Predicates.abilities(PartAbility.EXPORT_ITEMS).setPreviewCount(1))
-                        // 2026-09-25 用户要求：为龙式场约束增殖核心补上 Ω-天球分歧引擎（THREAD_MODIFIER）仓室位。
-                        // 与大型熔炉同款写法（ProcessingMachineRegistration 第 59 行）；上限 1 个，与包内 23 处用法一致。
-                        .or(Predicates.abilities(GTLAddPartAbility.INSTANCE.getTHREAD_MODIFIER()).setPreviewCount(1).setMaxGlobalLimited(1)))
+                        .or(Predicates.abilities(PartAbility.EXPORT_ITEMS).setPreviewCount(1)))
                 .where(' ', Predicates.any())
                 .build();
     }

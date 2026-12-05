@@ -42,8 +42,8 @@ public final class GalaxyLinks {
                 .findFirst().orElse(null);
     }
     public static boolean hasThreadModifierHatch(WorkableElectricMultiblockMachine machine) {
-        return machine != null && machine.getParts().stream().anyMatch(
-                p -> p instanceof com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart);
+        // ADD 3.3 没有 Ω 线程修改部件；保留签名供容量判定统一走「连接站」口径。
+        return false;
     }
     public static boolean crossRecipeEnabledByConnection(WorkableElectricMultiblockMachine machine) {
         return active(machine);

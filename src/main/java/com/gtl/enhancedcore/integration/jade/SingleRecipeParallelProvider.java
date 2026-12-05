@@ -4,7 +4,6 @@ import com.gregtechceu.gtceu.api.blockentity.MetaMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gtl.enhancedcore.GTLEnhancedcore;
 import com.gtl.enhancedcore.common.recipe.SingleRecipeParallel;
-import com.gtladd.gtladditions.api.machine.IThreadModifierMachine;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +25,7 @@ public final class SingleRecipeParallelProvider implements IBlockComponentProvid
         if (!machine.isFormed()) return;
         var value = new CompoundTag();
         value.putLong("current", SingleRecipeParallel.current(machine));
-        value.putLong("lanes", machine instanceof IThreadModifierMachine modifier ? SingleRecipeParallel.lanes(modifier) : 1);
+        value.putLong("lanes", SingleRecipeParallel.lanes(machine));
         value.putLong("galaxyRecipes", SingleRecipeParallel.galaxyRecipes(machine));
         data.put(KEY, value);
     }

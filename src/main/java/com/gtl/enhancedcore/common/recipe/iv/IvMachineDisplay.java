@@ -4,8 +4,7 @@ import com.google.common.primitives.Ints;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
 import com.gtl.enhancedcore.common.recipe.GalaxyIndependentRecipeEngine;
-import com.gtladd.gtladditions.api.machine.IThreadModifierMachine;
-import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic;
+import com.gtladd.gtladditions.api.machine.MultipleRecipesMachine;
 import java.util.List;
 import java.util.function.Consumer;
 import java.math.BigInteger;
@@ -173,12 +172,9 @@ public final class IvMachineDisplay {
         if (com.gtl.enhancedcore.common.machine.galaxy.GalaxyLinks.active(machine)
                 && GalaxyIndependentRecipeEngine.supports(logic))
             return GalaxyIndependentRecipeEngine.threads(logic);
-        if (logic instanceof com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleRecipesLogic add)
-            return add.getMultipleThreads();
-        if (logic instanceof MultipleRecipesLogic && machine instanceof IThreadModifierMachine modifier)
-            return plainBatchThreads(modifier.getAdditionalThread());
-        if (logic instanceof MutableRecipesLogic<?> mutable && mutable.isMultipleRecipeMode())
-            return mutable.getMultipleThreads();
+        if (machine instanceof MultipleRecipesMachine multiple)
+            return Math.max(1, multiple.getThread());
+        if (logic instanceof MultipleRecipesLogic) return plainBatchThreads(0);
         return 0;
     }
 

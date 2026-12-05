@@ -28,7 +28,7 @@ public final class PlusFactoryRegistration {
                 .appearanceBlock(() -> requiredBlockBlock("gtlcore:multi_functional_casing"))
                 .recipeTypes(recipeTypes)
                 .pattern(definition -> GTLStructures.plusFactory(definition, centerBlock))
-                .recipeModifiers(new RecipeModifier[]{MachineRecipeModifiers::plusFactory, MachineRecipeModifiers::maintenance})
+                .recipeModifiers(new RecipeModifier[]{MachineRecipeModifiers::maintenance})
                 .tooltipBuilder(MachineTooltips.create(tooltipKey, recipeTypes))
                 .workableCasingRenderer(new ResourceLocation("gtlcore", "block/multi_functional_casing"),
                         GTCEu.id("block/multiblock/processing_array"))

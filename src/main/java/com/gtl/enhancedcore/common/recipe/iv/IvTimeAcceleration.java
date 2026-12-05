@@ -17,8 +17,7 @@ public final class IvTimeAcceleration {
         return IvTimeAccelerationBudget.run(steps, () -> cost(logic),
                 amount -> WirelessEnergyManager.addEUToGlobalEnergyMap(player, amount.negate(), logic.getMachine()),
                 amount -> WirelessEnergyManager.addEUToGlobalEnergyMap(player, amount, logic.getMachine()),
-                () -> logic instanceof IvRecipeLogic own ? own.accelerateTick()
-                        : logic instanceof IvNativeAccess nativeAccess && nativeAccess.iv$engine().accelerateTick());
+                () -> logic instanceof IvNativeAccess nativeAccess && nativeAccess.iv$engine().accelerateTick());
     }
 
     private static BigInteger cost(RecipeLogic logic) {

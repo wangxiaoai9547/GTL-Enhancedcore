@@ -3,7 +3,7 @@ package com.gtl.enhancedcore.common.recipe;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.modifier.ParallelLogic;
-import com.gtladd.gtladditions.api.machine.IThreadModifierMachine;
+import com.gtladd.gtladditions.api.machine.MultipleRecipesMachine;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -18,8 +18,9 @@ public final class SingleRecipeParallel {
         return machine instanceof WorkableElectricMultiblockMachine electric && galaxyRecipes(electric) >= 0;
     }
 
-    public static long lanes(IThreadModifierMachine machine) {
-        return 1L + Math.max(0, machine.getAdditionalThread());
+    /** ADD 3.3 没有 Ω 线程部件，同配方通道直接取机器声明的基础线程。 */
+    public static long lanes(WorkableElectricMultiblockMachine machine) {
+        return machine instanceof MultipleRecipesMachine multiple ? Math.max(1, multiple.getThread()) : 1;
     }
 
     public static int limit(WorkableElectricMultiblockMachine machine, int base) {
@@ -27,7 +28,7 @@ public final class SingleRecipeParallel {
         long total = (long) Math.max(1, base) * (hatch == null ? 1 : Math.max(1, hatch.getCurrentParallel()));
         // Clamp before each multiplication; the engine can itself report Integer.MAX_VALUE.
         total = Math.min(Integer.MAX_VALUE, total);
-        total *= lanes((IThreadModifierMachine) machine);
+        total *= lanes(machine);
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
@@ -63,7 +64,7 @@ public final class SingleRecipeParallel {
 
     public static void append(WorkableElectricMultiblockMachine machine, List<Component> lines) {
         if (!machine.isFormed()) return;
-        lines.add(laneDescription(galaxyRecipes(machine), lanes((IThreadModifierMachine) machine))
+        lines.add(laneDescription(galaxyRecipes(machine), lanes(machine))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
         lines.add(Component.translatable("gtl_enhancedcore.parallel.current", current(machine))
                 .withStyle(ChatFormatting.GREEN));

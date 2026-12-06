@@ -1,6 +1,5 @@
 package com.gtl.enhancedcore;
 
-import com.gtl.enhancedcore.common.machine.HighFluxBreederReactorMachine;
 import com.gtl.enhancedcore.common.recipe.EquipmentRecipeCatalog;
 import com.gtl.enhancedcore.common.structure.StructureData;
 import com.gtl.enhancedcore.common.util.TooltipPolicy;
@@ -90,7 +89,7 @@ public final class HighFluxBreederReactorRegression {
                     "The assembly line consumes soldering alloy");
         }
         var page = TooltipPolicy.page("high_flux_breeder_reactor");
-        for (String key : Set.of("high_flux_breeder_reactor.cross_recipe", "high_flux_breeder_reactor.threads",
+        for (String key : Set.of("high_flux_breeder_reactor.cross_recipe",
                 "high_flux_breeder_reactor.parallel", "high_flux_breeder_reactor.hatches")) {
             check(page.summary().contains("tooltip.gtl_enhancedcore." + key),
                     "The default tooltip exposes the ADD capability: " + key);
@@ -102,12 +101,12 @@ public final class HighFluxBreederReactorRegression {
             String json = Files.readString(Path.of(
                     "src/main/resources/assets/gtl_enhancedcore/lang/" + lang + ".json"));
             for (String key : Set.of("block.gtl_enhancedcore.high_flux_breeder_reactor",
-                    "tooltip.gtl_enhancedcore.high_flux_breeder_reactor.threads",
                     "tooltip.gtl_enhancedcore.high_flux_breeder_reactor.intro",
                     "tooltip.gtl_enhancedcore.high_flux_breeder_reactor.flavor")) {
                 check(json.contains("\"" + key + "\""), "Missing language key in " + lang + ": " + key);
             }
-            check(json.contains("§f%s§r"), "The thread line keeps its numeric placeholder in " + lang);
+            check(!json.contains("tooltip.gtl_enhancedcore.high_flux_breeder_reactor.threads"),
+                    "The fixed thread line was replaced by the thread-hatch tooltip row in " + lang);
         }
     }
 
@@ -147,17 +146,19 @@ public final class HighFluxBreederReactorRegression {
                 "The reactor stays outside the isolated native-order whitelist");
     }
 
-    /** 用户指定 512 条跨配方线程，且保持 Ω 叠加语义。 */
+    /** 跨配方线程只由结构里的线程仓提供：无仓 0 条（退回原生），有仓取 max(自身, 仓)，并发档按 2 折算。 */
     private static void threads() throws Exception {
-        check(HighFluxBreederReactorMachine.CROSS_RECIPE_THREADS == 512,
-                "The requested cross-recipe thread count is 512");
         String machine = source("common/machine/HighFluxBreederReactorMachine.java");
-        check(machine.contains("extends GTLAddWorkableElectricParallelHatchMultipleRecipesMachine"),
-                "The ADD parallel-hatch multiblock is the base class");
-        check(machine.contains("extends GTLAddMultipleRecipesLogic"),
-                "The ADD cross-recipe logic owns scheduling");
-        check(machine.contains("CROSS_RECIPE_THREADS + Math.max(0, getMachine().getAdditionalThread())"),
-                "Omega thread modifiers add on top instead of replacing the base count");
+        check(machine.contains("extends CompositeRecipesMachine"),
+                "The ADD composite multiblock is the base class");
+        check(!machine.contains("CROSS_RECIPE_THREADS"),
+                "The reactor no longer carries a fixed cross-recipe thread baseline");
+        String base = source("common/machine/CompositeRecipesMachine.java");
+        check(base.contains("int hatch = ThreadHatchSupport.threads(this);")
+                        && base.contains("if (hatch <= 0)"),
+                "No thread hatch means no thread mechanism (native behaviour), never a 1/64/128 fallback");
+        check(base.contains("SLOT_DIVISOR = 2") && base.contains("(long) hatch * SLOT_DIVISOR"),
+                "The concurrency mode doubles hatch-provided slots for the engine");
     }
 
     private static String source(String relative) throws Exception {

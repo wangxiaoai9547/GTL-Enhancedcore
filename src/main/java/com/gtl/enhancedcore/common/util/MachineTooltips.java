@@ -74,11 +74,10 @@ public final class MachineTooltips {
     public static BiConsumer<ItemStack, List<Component>> modifyNative(BiConsumer<ItemStack, List<Component>> original,
                                                                        String path, GTRecipeType... recipes) {
         var actualRecipes = recipes == null ? new GTRecipeType[0] : recipes;
-        // 物品层拿不到总成与 Ω 状态；这里只声明超级总成模式的基准线程数。
-        // GTLCore MultipleRecipesLogic 原有 64 条与新增 128 条相加，其余目标只有新增 128 条。
+        // 物品层拿不到结构里的线程仓；线程数不再写死任何基准值。
         var threadLine = "gtl_enhancedcore.tooltip.iv_native_threads";
-        var arguments = Map.of(threadLine,
-                new Object[]{com.gtl.enhancedcore.common.recipe.iv.IvMachineScope.baseThreadsFor(path)});
+        var arguments = Map.<String, Object[]>of(threadLine,
+                new Object[]{Component.translatable("gtl_enhancedcore.tooltip.iv_native_threads.source")});
         var combined = original;
         for (String page : TooltipPolicy.nativePages(path)) {
             if (page.equals("native_isolation")) {

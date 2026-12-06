@@ -18,19 +18,12 @@ final class GalaxyConnectionCapacityRegression {
                     "an unfinished station retains its finite native thread grant");
             capacityChecks++;
         }
-        String modeMixin = Files.readString(java.nio.file.Path.of(
-                "src/main/java/com/gtl/enhancedcore/mixin/gtladditions/GalaxyMutableModeMixin.java"));
-        check(modeMixin.contains("GalaxyLinks.temporaryNativeModeAllowed(")
-                        && modeMixin.contains("&& GalaxyLinks.crossRecipeEnabledByConnection(machine)")
-                        && !modeMixin.contains("jobs.isEmpty()"),
-                "transformed ADD mode follows actual connection and isolation gates");
-        capacityChecks++;
         String scope = Files.readString(java.nio.file.Path.of(
                 "src/main/java/com/gtl/enhancedcore/common/recipe/iv/IvMachineScope.java"));
-        check(scope.contains("return grantGalaxyThreads(machine, batching(machine) ? upstreamBatchThreads(modifier) : nativeThreads(modifier))")
-                        && scope.contains("return Math.max(1, mutable.getMultipleThreads())")
-                        && scope.contains("return Math.max(1, gtlAdd.getMultipleThreads())"),
-                "GTLCore gains stellar threads while ADD transformed getters are not granted twice");
+        check(scope.contains("if (hatch <= 0) return 0;")
+                        && scope.contains("long effective = Math.max((long) hatch, ownThreads(machine))")
+                        && scope.contains("return grantGalaxyThreads(machine, (int) Math.min(Integer.MAX_VALUE, effective))"),
+                "thread count comes from thread hatches, max(machine own, hatch), and never falls back to 64/128");
         capacityChecks++;
         for (int arrays = 0; arrays <= 64; arrays++) {
             for (boolean active : new boolean[]{false, true}) {
@@ -62,7 +55,7 @@ final class GalaxyConnectionCapacityRegression {
         check(GalaxyConnectionConfig.defaults().contains("gtceu:mage_assembler")
                 && !GalaxyConnectionConfig.defaults().contains("gtceu:primitive_blast_furnace"),
                 "default scope follows enhanced support instead of every machine");
-        check(GalaxyConnectionConfig.defaults().size() == 55, "complete explicit supported default scope");
+        check(GalaxyConnectionConfig.defaults().size() == 56, "complete explicit supported default scope");
         check(GalaxyConnectionConfig.defaults().containsAll(Set.of(
                 "gtl_enhancedcore:industrial_steam_platform", "gtl_enhancedcore:causality_terminal",
                 "gtl_enhancedcore:infinity_singularity_compressor", "gtl_enhancedcore:platinum_refining_matrix",

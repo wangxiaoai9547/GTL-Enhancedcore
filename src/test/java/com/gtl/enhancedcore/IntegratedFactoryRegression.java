@@ -20,7 +20,11 @@ final class IntegratedFactoryRegression {
 
     static int run() throws Exception {
         check(IntegratedUniversalFactoryMachine.PARALLEL == 64, "fixed 64 parallel");
-        check(IntegratedUniversalFactoryMachine.THREADS == 10, "fixed ten threads");
+        String machine = source("common/machine/IntegratedUniversalFactoryMachine.java");
+        check(machine.contains("extends CompositeRecipesMachine"),
+                "the ADD composite engine schedules every recipe family");
+        check(!machine.contains("THREADS") && !machine.contains("lanesFor"),
+                "fixed thread and lane baselines were removed in favour of thread hatches");
         structure();
         recipeEngine();
         registration();
@@ -48,10 +52,9 @@ final class IntegratedFactoryRegression {
     }
 
     private static void recipeEngine() throws Exception {
-        check(IntegratedUniversalFactoryMachine.lanesFor(1, 1, 1) == 1, "default bill: one lane");
-        check(IntegratedUniversalFactoryMachine.lanesFor(1, 2, 1) == 2, "second liquid input counts");
-        check(IntegratedUniversalFactoryMachine.lanesFor(2, 2, 2) == 8, "independent feed and return lanes");
-        check(IntegratedUniversalFactoryMachine.lanesFor(2, 3, 2) == 10, "full complement is capped at ten");
+        check(source("common/machine/CompositeRecipesMachine.java")
+                        .contains("int hatch = ThreadHatchSupport.threads(this);"),
+                "scheduling threads come from the installed thread hatches, none without them");
         check(!source("common/recipe/iv/IvBuffers.java").contains("gtl_enhancedcore:universal_joint_factory"), "no isolated-order membership");
     }
 

@@ -82,7 +82,7 @@ public final class StarCoreStripperRegression {
                     "Acquisition retains the reviewed 240-second assembly cost");
         }
         var page = TooltipPolicy.page("star_core_stripper");
-        for (String key : Set.of("star_core_stripper.cross_recipe", "star_core_stripper.capacity",
+        for (String key : Set.of("star_core_stripper.cross_recipe", "star_core_stripper.intro",
                 "star_core_stripper.power_hatches")) {
             check(page.summary().contains("tooltip.gtl_enhancedcore." + key),
                     "The default tooltip exposes the ADD mode and hatch restrictions: " + key);
@@ -127,24 +127,22 @@ public final class StarCoreStripperRegression {
         check(!source("common/recipe/iv/IvBuffers.java").contains("\"gtl_enhancedcore:star_core_stripper\""),
                 "The star core is not an isolated-order controller");
         String machine = source("common/machine/StarCoreStripperMachine.java");
-        // The ADD engine keeps its fixed thread count and original processing rates.
-        check(machine.contains("extends GTLAddWorkableElectricParallelHatchMultipleRecipesMachine")
-                        && machine.contains("return CROSS_RECIPE_THREADS;")
-                        && machine.contains("extends GTLAddMultipleRecipesLogic")
+        // The ADD composite engine owns scheduling; threads come from the thread hatches.
+        check(machine.contains("extends CompositeRecipesMachine")
                         && machine.contains("logic.setReduction(ENERGY_MULTIPLIER,")
                         && machine.contains("DURATION_MULTIPLIER);"),
-                "The ADD engine keeps fixed cross-recipe threads and upstream processing rates");
+                "The ADD composite engine keeps the upstream processing rates");
+        check(!machine.contains("CROSS_RECIPE_THREADS"),
+                "Cross-recipe threads come from the thread hatches, not a fixed baseline");
         check(StarCoreStripperMachine.ENERGY_MULTIPLIER == 256.0
                         && StarCoreStripperMachine.DURATION_MULTIPLIER == 0.25,
                 "The upgrade preserves the original collector's energy and duration rates");
-        check(StarCoreStripperMachine.CROSS_RECIPE_THREADS == 128,
-                "The fixed cross-recipe thread count stays 128");
     }
 
     private static void scheduling() {
-        check(sourceUnchecked("common/machine/StarCoreStripperMachine.java")
-                        .contains("public int getMultipleThreads()"),
-                "The ADD logic owns the cross-recipe thread limit");
+        check(sourceUnchecked("common/machine/CompositeRecipesMachine.java")
+                        .contains("int hatch = ThreadHatchSupport.threads(this);"),
+                "The ADD engine derives the cross-recipe thread limit from thread hatches");
     }
 
     private static String sourceUnchecked(String relative) {

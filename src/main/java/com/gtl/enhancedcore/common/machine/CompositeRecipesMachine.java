@@ -81,13 +81,16 @@ public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachin
     }
 
     /**
-     * 引擎线程口径：每个线程仓按自己的档位提供 N 条线程，并发档按 2 折算；
-     * 没装线程仓时固定 1 条并发，不提供任何固定基准加成。
+     * 引擎线程口径：装了线程仓才有线程，且 {@code max(机器自身, 仓)}；
+     * 没装线程仓返回 0（引擎门控关闭，退回原生逻辑）。
      */
     @Override
     public int getThread() {
-        long slots = Math.max(1, ThreadHatchSupport.threads(this));
-        long doubled = slots * SLOT_DIVISOR;
-        return (int) Math.min(Integer.MAX_VALUE, doubled);
+        int hatch = ThreadHatchSupport.threads(this);
+        if (hatch <= 0) {
+            return 0;
+        }
+        long slots = Math.max((long) super.getThread(), (long) hatch * SLOT_DIVISOR);
+        return (int) Math.min(Integer.MAX_VALUE, slots);
     }
 }

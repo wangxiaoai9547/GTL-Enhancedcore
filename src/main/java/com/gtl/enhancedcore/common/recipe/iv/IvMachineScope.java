@@ -109,6 +109,7 @@ public final class IvMachineScope {
         var access = (IvNativeAccess) machine.getRecipeLogic();
         if (machine.isRemote()) return access.iv$crossRecipeEnabled();
         boolean enabled = IvBuffers.targetController(machine)
+                && com.gtl.enhancedcore.common.machine.ThreadHatchSupport.threads(machine) > 0
                 && IvBuffers.collect(machine).stream().anyMatch(IvBuffers::isolated);
         access.iv$syncMode(enabled);
         return enabled;
@@ -137,25 +138,29 @@ public final class IvMachineScope {
         return capacity;
     }
     /**
-     * 超级样板总成隔离模式的跨配方线程上限（引擎/GUI/Jade/物品 tips 的共同来源）。
-     * 普通输入/输出仓室模式应显示上游原模式，不应把这里新增的 128 条算进普通模式。
+     * 跨配方线程上限（引擎/GUI/Jade/物品 tips 的共同来源）。
+     *
+     * <p>线程数<b>只由结构里的线程仓提供</b>：没装仓 ⇒ 0（本模组线程机制不启用，机器按原生逻辑跑）；
+     * 装了仓 ⇒ {@code max(机器自身线程数, 仓的当前设定值之和)}。
      */
     public static int threads(WorkableMultiblockMachine machine) {
-        if (!(machine instanceof WorkableElectricMultiblockMachine)) return 1;
+        if (!(machine instanceof WorkableElectricMultiblockMachine)) return 0;
         if (unlimitedThreads(machine)) return Integer.MAX_VALUE;
-        int modifier = modifierThreads(machine);
-        if (nativeTarget(machine)) {
-            // 按机器 ID 判定原有 64 线程，避免 ADD mutable 模式/部件状态改变提示口径。
-            var id = machine.getDefinition().getId();
-            boolean batch = id != null && BATCH_IDS.contains(id.getPath());
-            return grantGalaxyThreads(machine, batch ? batchThreads(modifier) : nativeThreads(modifier));
-        }
+        int hatch = com.gtl.enhancedcore.common.machine.ThreadHatchSupport.threads(machine);
+        if (hatch <= 0) return 0;
+        long effective = Math.max((long) hatch, ownThreads(machine));
+        return grantGalaxyThreads(machine, (int) Math.min(Integer.MAX_VALUE, effective));
+    }
+
+    /** 机器自身线程数（不含线程仓）：ADD 机器取自己的 getThread()，gtlcore 多配方机器 64，其余 0。 */
+    private static int ownThreads(WorkableMultiblockMachine machine) {
         if (machine instanceof com.gtladd.gtladditions.api.machine.MultipleRecipesMachine multiple) {
-            // ADD 模式会改变并发折算；getThreads() 已经过 GalaxyThreadCapacityMixin，
-            // 这里不能再叠加一次天球线程，否则 GUI/Jade 会翻倍。
-            return Math.max(1, multiple.getThreads());
+            return Math.max(1, multiple.getThread());
         }
-        return grantGalaxyThreads(machine, batching(machine) ? upstreamBatchThreads(modifier) : nativeThreads(modifier));
+        if (machine.getRecipeLogic() instanceof org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic) {
+            return UPSTREAM_MULTIPLE_RECIPE_THREADS;
+        }
+        return 0;
     }
     private static int grantGalaxyThreads(WorkableMultiblockMachine machine, int base) {
         return machine instanceof WorkableElectricMultiblockMachine electric
@@ -163,11 +168,11 @@ public final class IvMachineScope {
     }
 
     /**
-     * 引擎实际使用的线程：仅当启用隔离订单时才用机器线程，否则退回单线程（原版单配方语义）。
-     * 显示路径一律用 {@link #threads(WorkableElectricMultiblockMachine)}，二者不要混用。
+     * 引擎实际使用的线程：仅当启用隔离订单且结构里有线程仓时才用机器线程，
+     * 否则退回原生逻辑（0 = 不占用线程槽）。
      */
     public static int activeThreads(WorkableMultiblockMachine machine) {
-        return crossRecipeEnabled(machine) ? threads(machine) : 1;
+        return crossRecipeEnabled(machine) ? threads(machine) : 0;
     }
 
     /**

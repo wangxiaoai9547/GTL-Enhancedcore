@@ -86,12 +86,15 @@ public final class TooltipPolicyRegression {
     private static void qftAddMutableBehavior() throws Exception {
         var qft = TooltipPolicy.page("qft");
         require(qft.summary().contains("tooltip.gtl_enhancedcore.qft.cross_recipe"), "qft declares cross-recipe parallel");
-        require(qft.summary().contains("tooltip.gtl_enhancedcore.qft.threads"), "qft declares its cross-recipe threads");
         var pages = TooltipPolicy.nativePages("qft");
         require(pages.size() == 1 && pages.get(0).equals("qft"),
                 "qft uses the ADD mutable supplement, not the IV isolation composition");
-        require(com.gtl.enhancedcore.common.machine.QftMutableMachine.CROSS_RECIPE_THREADS == 512,
-                "qft cross-recipe threads are fixed at 512");
+        require(com.gtl.enhancedcore.common.machine.CompositeRecipesMachine.class
+                        .isAssignableFrom(com.gtl.enhancedcore.common.machine.QftMutableMachine.class),
+                "qft runs on the ADD composite engine");
+        require(!java.util.Arrays.stream(com.gtl.enhancedcore.common.machine.QftMutableMachine.class.getDeclaredFields())
+                        .anyMatch(field -> field.getName().contains("THREAD")),
+                "qft takes cross-recipe threads from thread hatches, not a fixed baseline");
         require(com.gtl.enhancedcore.common.recipe.iv.IvMachineScope.nativeTarget(
                         net.minecraft.resources.ResourceLocation.tryParse("gtceu:gravitation_shockburst")),
                 "gravitation_shockburst joined the native isolation scope");
@@ -102,7 +105,6 @@ public final class TooltipPolicyRegression {
             var text = Files.readString(Path.of("src/main/resources/assets/gtl_enhancedcore/lang/" + lang + ".json"),
                     StandardCharsets.UTF_8);
             require(text.contains("tooltip.gtl_enhancedcore.qft.cross_recipe"), lang + ": qft cross-recipe key");
-            require(text.contains("tooltip.gtl_enhancedcore.qft.threads"), lang + ": qft thread key");
         }
     }
 
@@ -120,12 +122,12 @@ public final class TooltipPolicyRegression {
                 "modifier threads are collected separately so the engine can stack them");
         var source = Files.readString(Path.of(
                 "src/main/java/com/gtl/enhancedcore/common/recipe/iv/IvMachineScope.java"), StandardCharsets.UTF_8);
-        require(source.contains("nativeThreads(modifier)") && source.contains("batchThreads(modifier)"),
-                "native and batching branches add the modifier instead of replacing it");
+        require(source.contains("ThreadHatchSupport.threads(machine)") && source.contains("if (hatch <= 0) return 0;"),
+                "thread count is read from thread hatches and is zero without them");
+        require(source.contains("Math.max((long) hatch, ownThreads(machine))"),
+                "installed thread hatches take max(machine own threads, hatch threads)");
         require(source.contains("BATCH_IDS.contains(id.getPath())"),
-                "the native branch is decided by machine id so it cannot drift from the tooltip");
-        require(source.contains("(long) NATIVE_CROSS_RECIPE_THREADS + Math.max(0, modifierThreads)"),
-                "the native baseline adds a non-negative modifier contribution");
+                "the legacy id baseline remains for tooltip compatibility only");
         require(!source.contains("- com.gregtechceu.gtceu.api.GTValues.IV) * 4 + 1"),
                 "the voltage-only fallback no longer caps native cross-recipe threads");
         // 基准按注册 ID 固定；物品 Tips 没有机器实例，不能按运行期 mutable 状态猜测。

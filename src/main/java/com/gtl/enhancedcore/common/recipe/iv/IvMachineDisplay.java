@@ -69,7 +69,7 @@ public final class IvMachineDisplay {
         if (!IvMachineScope.crossRecipeEnabled(machine)) {
             int threads = plainThreads(machine);
             if (!IvMachineScope.unlimited(machine))
-                canonicalLine(text, "gtladditions.multiblock.threads", threads > 1 ? threadLine(threads) : null);
+                canonicalLine(text, "gtladditions.multiblock.threads", threads > 0 ? threadLine(threads) : null);
             text.add(Component.translatable("gtl_enhancedcore.tooltip.iv_native.1").withStyle(ChatFormatting.YELLOW));
             return;
         }
@@ -111,7 +111,7 @@ public final class IvMachineDisplay {
                 ? Component.translatable("gtceu.multiblock.parallel",
                         Component.literal(FormattingUtil.formatNumbers(parallel)).withStyle(ChatFormatting.DARK_PURPLE))
                         .withStyle(ChatFormatting.GRAY) : null);
-        canonicalLine(text, "gtladditions.multiblock.threads", threads > 1 ? threadLine(threads) : null);
+        canonicalLine(text, "gtladditions.multiblock.threads", threads > 0 ? threadLine(threads) : null);
         if (summary.getBoolean("unlimited")) {
             canonicalLine(text, "gtceu.multiblock.parallel", unlimitedLine("gtceu.multiblock.parallel"));
             canonicalLine(text, "gtladditions.multiblock.threads", unlimitedLine("gtladditions.multiblock.threads"));
@@ -168,14 +168,17 @@ public final class IvMachineDisplay {
     }
     /** Match the ordinary-mode branches of GTLAdditions' ParallelProviderMixin. */
     private static int plainThreads(WorkableElectricMultiblockMachine machine) {
+        // 没装线程仓 ⇒ 本模组没有线程机制，不显示线程行（原生 64 也不显示）。
+        int hatch = com.gtl.enhancedcore.common.machine.ThreadHatchSupport.threads(machine);
+        if (hatch <= 0) return 0;
         var logic = machine.getRecipeLogic();
         if (com.gtl.enhancedcore.common.machine.galaxy.GalaxyLinks.active(machine)
                 && GalaxyIndependentRecipeEngine.supports(logic))
-            return GalaxyIndependentRecipeEngine.threads(logic);
+            return Math.max(hatch, GalaxyIndependentRecipeEngine.threads(logic));
         if (machine instanceof MultipleRecipesMachine multiple)
-            return Math.max(1, multiple.getThreads());
-        if (logic instanceof MultipleRecipesLogic) return plainBatchThreads(0);
-        return 0;
+            return Math.max(hatch, multiple.getThreads());
+        if (logic instanceof MultipleRecipesLogic) return Math.max(hatch, plainBatchThreads(0));
+        return hatch;
     }
 
 }

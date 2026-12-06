@@ -40,7 +40,6 @@ public final class RegressionSuite {
         assertions += ExPatternTerminalRegression.run();
         assertions += GalaxyBatchAccountingRegression.run();
         assertions += GalaxyConnectionCapacityRegression.run();
-        assertions += GalaxyWirelessHandlerRegression.run();
         assertions += com.gtl.enhancedcore.client.renderer.StellarVortexSpinRegression.run();
         assertions += CelestialEffectAnchorRegression.run();
         assertions += CelestialVfxRegression.run();
@@ -168,15 +167,18 @@ public final class RegressionSuite {
                 "galaxy connection ports must stay separate from IV material-port accounting");
         String machine = Files.readString(Path.of(
                 "src/main/java/com/gtl/enhancedcore/common/machine/StellarConfinementFusionReactorMachine.java"));
-        check(machine.contains("extends GTLAddWirelessWorkableElectricMultipleRecipesMachine"),
-                "stellar fusion must extend the wireless multiple-recipes base class");
+        check(machine.contains("extends CompositeRecipesMachine"),
+                "stellar fusion must use the ADD composite engine base class");
         check(!machine.contains("FusionReactorMachine.MANAGED_FIELD_HOLDER"),
                 "stellar fusion must not inherit the native fusion machine field holder");
         check(machine.contains("FIXED_DURATION_TICKS = 20"), "stellar fusion keeps the fixed 20-tick batch default");
         check(machine.contains("setLimitedDuration(FIXED_DURATION_TICKS)"),
                 "stellar fusion must force the fixed batch duration on formation");
-        check(machine.contains("return Integer.MAX_VALUE;") && machine.contains("getMultipleThreads()"),
-                "stellar fusion must remove the upstream 128-thread cap");
+        String composite = Files.readString(Path.of(
+                "src/main/java/com/gtl/enhancedcore/common/machine/CompositeRecipesMachine.java"));
+        check(machine.contains("return Integer.MAX_VALUE;")
+                        && composite.contains("int hatch = ThreadHatchSupport.threads(this);"),
+                "stellar fusion keeps unlimited parallel and takes threads from installed thread hatches");
         String structures = Files.readString(Path.of(
                 "src/main/java/com/gtl/enhancedcore/common/data/machines/multiblock/GTLStructures.java"));
         int from = structures.indexOf("public static BlockPattern stellarConfinementFusionReactor");

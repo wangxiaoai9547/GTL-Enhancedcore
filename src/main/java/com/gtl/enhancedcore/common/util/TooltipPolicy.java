@@ -36,9 +36,9 @@ public final class TooltipPolicy {
                             "primitive_void_ore.input"), List.of())),
             // 用户 2026-10-25 指定文案（item_tooltips.json 优化版）。
             Map.entry("large_furnace", page(
-                    List.of("large_furnace.efficient", "large_furnace.base_parallel", "large_furnace.base_threads",
+                    List.of("large_furnace.efficient", "large_furnace.base_parallel",
                             "large_furnace.cross_recipe_parallel", "large_furnace.voltage_scaling",
-                            "large_furnace.parallel_hatch", "large_furnace.thread_engine"), List.of())),
+                            "large_furnace.thread_engine"), List.of())),
             Map.entry("steam_platform", page(
                     List.of("steam_platform.intro", "steam_platform.steam_cost", "steam_platform.parallel_fixed",
                             "steam_platform.hull_voltage", "steam_platform.steam_input"), List.of())),
@@ -48,21 +48,20 @@ public final class TooltipPolicy {
             Map.entry("fusion_assembler", isolatedPage("fusion_assembler")),
             Map.entry("universal_joint_factory", page(
                     List.of("universal_joint_factory.summary", "universal_joint_factory.hatches", "universal_joint_factory.service",
-                            "universal_joint_factory.parallel", "universal_joint_factory.no_parallel_hatch"),
-                    List.of("universal_joint_factory.expansion", "universal_joint_factory.intro"))),
+                            "universal_joint_factory.parallel"),
+                    List.of("universal_joint_factory.intro"))),
             Map.entry("processing_plus", plusPage("processing_plus")),
             Map.entry("assembling_plus", plusPage("assembling_plus")),
             Map.entry("separating_plus", plusPage("separating_plus")),
             Map.entry("mixing_plus", plusPage("mixing_plus")),
             Map.entry("ore_plant", page(
-                    List.of("ore_plant.intro", "ore_plant.parallel", "ore_plant.threads", "ore_plant.no_parallel_hatch",
-                            "ore_plant.hatch_slots"), List.of())),
+                    List.of("ore_plant.intro", "ore_plant.parallel", "ore_plant.hatch_slots"), List.of())),
             Map.entry("qft", page(
-                    List.of("qft.cross_recipe", "qft.threads"), List.of())),
+                    List.of("qft.cross_recipe"), List.of())),
             Map.entry("add_threads", page(
-                    List.of("add_threads.cross_recipe", "add_threads.threads"), List.of())),
+                    List.of("add_threads.cross_recipe"), List.of())),
             Map.entry("wood_distillation", page(
-                    List.of("wood_distillation.cross_recipe", "wood_distillation.threads"), List.of())),
+                    List.of("wood_distillation.cross_recipe"), List.of())),
             Map.entry("harmony_add", page(
                     List.of("harmony_add.cross_recipe", "harmony_add.threads"), List.of())),
             // 星阵不足64个时仅额外增加10,000线程，装满后解锁无限容量。
@@ -89,16 +88,14 @@ public final class TooltipPolicy {
                             "neutron_control_factory.parallel"), List.of())),
             Map.entry("star_core_stripper", page(
                     List.of("star_core_stripper.flavor", "star_core_stripper.cross_recipe",
-                            "star_core_stripper.intro", "star_core_stripper.capacity",
+                            "star_core_stripper.intro",
                             "star_core_stripper.power_hatches", "star_core_stripper.processing"), List.of())),
             Map.entry("high_flux_breeder_reactor", page(
                     List.of("high_flux_breeder_reactor.flavor", "high_flux_breeder_reactor.cross_recipe",
-                            "high_flux_breeder_reactor.threads",
                             "high_flux_breeder_reactor.parallel", "high_flux_breeder_reactor.hatches"), List.of())),
             Map.entry("hydrothermal_leaching_complex", page(
                     List.of("hydrothermal_leaching_complex.flavor",
-                            "iv_cross_recipe_toggle", "hydrothermal_leaching_complex.threads",
-                            "hydrothermal_leaching_complex.parallel_hatch", "supports_laser_hatch",
+                            "iv_cross_recipe_toggle", "supports_laser_hatch",
                             "iv_only_super_buffer", "iv_cancel", "iv_break"), List.of())),
             Map.entry("extreme_reactor", page(
                     List.of("extreme_reactor.flavor", "extreme_reactor.intro", "extreme_reactor.stage",
@@ -343,8 +340,8 @@ public final class TooltipPolicy {
     }
 
     private static Layout<String> isolatedPage(String id) {
-        return page(List.of("iv_cross_recipe_toggle", id + ".intro", "iv_only_super_buffer", id + ".voltage_thread",
-                        id + ".parallel_hatch", "iv_maintenance_penalty", "iv_shared_catalysts", "iv_cancel", "iv_admission", "iv_break"),
+        return page(List.of("iv_cross_recipe_toggle", id + ".intro", "iv_only_super_buffer",
+                        "iv_maintenance_penalty", "iv_shared_catalysts", "iv_cancel", "iv_admission", "iv_break"),
                 List.of("iv_result", "iv_batch_progress"));
     }
 

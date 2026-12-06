@@ -173,7 +173,7 @@ public final class IvMachineDisplay {
                 && GalaxyIndependentRecipeEngine.supports(logic))
             return GalaxyIndependentRecipeEngine.threads(logic);
         if (machine instanceof MultipleRecipesMachine multiple)
-            return Math.max(1, multiple.getThread());
+            return Math.max(1, multiple.getThreads());
         if (logic instanceof MultipleRecipesLogic) return plainBatchThreads(0);
         return 0;
     }

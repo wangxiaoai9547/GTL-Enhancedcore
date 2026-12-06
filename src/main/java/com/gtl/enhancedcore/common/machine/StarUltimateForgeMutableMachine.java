@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 /**
  * 恒星终极物质锻造工厂（{@code gtceu:star_ultimate_material_forge_factory}，GTLCore 注册）。
  *
- * <p>用户 2026-10-12 指定：加 <b>ADD 跨配方线程</b> 128 条 + Ω 叠加。
+ * <p>用户 2026-10-12 指定：接入 <b>ADD 跨配方线程</b>（线程数由线程仓提供）+ Ω 叠加。
  * <b>不接入本模组的跨配方类型并行（IV 隔离订单）</b>——见 {@link AddThreadMutableMachine}。
  *
  * <p><b>并行 50000 必须保留</b>：改造前该机的并行由 {@code getRecipeModifier} 里的

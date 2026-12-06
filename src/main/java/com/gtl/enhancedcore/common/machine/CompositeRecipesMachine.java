@@ -4,24 +4,21 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gtladd.gtladditions.api.machine.MultipleRecipesTypesMachine;
-import com.gtladd.gtladditions.config.GTLAddMachineMode;
 
 /**
  * ADD 3.3 复合型机器基类（用户 2026-12-05 指定）。
  *
- * <p>复合型 = ADD 自带的并发引擎（{@code MultiModeRecipeLogic}）常驻接管，机器注册的全部配方类型
- * 同时可用。本类只做两件事：
- * <ul>
- *   <li>把机器模式锁死在并发档，引擎不再回落单配方逻辑；</li>
- *   <li>把 3.6 口径的「跨配方线程数」换算成引擎口径（并发条数 = 引擎线程 / 2）。</li>
- * </ul>
+ * <p>复合型 = ADD 自带的并发引擎（{@code MultiModeRecipeLogic}）。机器注册的全部配方类型
+ * 同时可用；均分 / 极限 / 并发三档由玩家在 ADD 的模式配置里自行切换。
+ * 跨配方引擎的线程数只由结构里的线程仓提供（见 {@link ThreadHatchSupport}），
+ * 没装线程仓时按 1 条计，不再使用任何机器自带的固定线程基准。
  *
  * <p>调度、并行分配、取电与出料全部走 ADD，本模组不再自带第二套引擎。
  */
 public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachine {
 
-    /** 3.6 口径跨配方线程数的默认值。 */
-    public static final int DEFAULT_THREADS = 128;
+    /** ADD 3.3 并发档把引擎线程按 2 条折算成 1 条并发。 */
+    private static final int SLOT_DIVISOR = 2;
 
     protected CompositeRecipesMachine(IMachineBlockEntity holder) {
         super(holder);
@@ -47,26 +44,25 @@ public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachin
         return types[Math.floorMod(getActiveRecipeType(), types.length)];
     }
 
-    /** 复合型常驻：锁定并发档，不接受玩家改档。 */
+    /**
+     * ADD 默认实现直接取 {@code multiRecipeTypes[activeRecipeType]}，空表会越界。
+     * ADD 3.3 的配方查找走 {@code multiRecipeType.lookup}，所以这里也必须做同样的兜底。
+     */
     @Override
-    public GTLAddMachineMode getAddMode() {
-        return GTLAddMachineMode.CONCURRENT_MODE;
+    public GTRecipeType getMultiRecipeType() {
+        var types = getMultiRecipeTypes();
+        if (types.length == 0) return GTRecipeTypes.DUMMY_RECIPES;
+        return types[Math.floorMod(getActiveRecipeType(), types.length)];
     }
 
-    @Override
-    public void setAddMode(GTLAddMachineMode mode) {
-        // 复合型由机器锁定
-    }
-
-    /** 3.6 口径的跨配方线程数（同时并发几条配方）；子类覆写。 */
-    public int crossRecipeThreads() {
-        return DEFAULT_THREADS;
-    }
-
-    /** 引擎线程口径 = 线程数 × 2，使并发条数回到 {@link #crossRecipeThreads()}。 */
+    /**
+     * 引擎线程口径：每个线程仓按自己的档位提供 N 条线程，并发档按 2 折算；
+     * 没装线程仓时固定 1 条并发，不提供任何固定基准加成。
+     */
     @Override
     public int getThread() {
-        long doubled = (long) Math.max(1, crossRecipeThreads()) * 2L;
+        long slots = Math.max(1, ThreadHatchSupport.threads(this));
+        long doubled = slots * SLOT_DIVISOR;
         return (int) Math.min(Integer.MAX_VALUE, doubled);
     }
 }

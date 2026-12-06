@@ -18,9 +18,9 @@ public final class SingleRecipeParallel {
         return machine instanceof WorkableElectricMultiblockMachine electric && galaxyRecipes(electric) >= 0;
     }
 
-    /** ADD 3.3 没有 Ω 线程部件，同配方通道直接取机器声明的基础线程。 */
+    /** 同配方通道数 = 引擎实际并发槽位；并发档已按 SLOT_DIVISOR 折算，必须取 getThreads()。 */
     public static long lanes(WorkableElectricMultiblockMachine machine) {
-        return machine instanceof MultipleRecipesMachine multiple ? Math.max(1, multiple.getThread()) : 1;
+        return machine instanceof MultipleRecipesMachine multiple ? Math.max(1, multiple.getThreads()) : 1;
     }
 
     public static int limit(WorkableElectricMultiblockMachine machine, int base) {

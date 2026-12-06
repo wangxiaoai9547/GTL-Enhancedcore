@@ -4,7 +4,6 @@ import com.gregtechceu.gtceu.api.machine.multiblock.CoilWorkableElectricMultiblo
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
-import com.gtl.enhancedcore.common.machine.TieredParallelMachine;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -144,7 +143,6 @@ public final class IvMachineScope {
     public static int threads(WorkableMultiblockMachine machine) {
         if (!(machine instanceof WorkableElectricMultiblockMachine)) return 1;
         if (unlimitedThreads(machine)) return Integer.MAX_VALUE;
-        if (machine instanceof TieredParallelMachine iv) return grantGalaxyThreads(machine, Math.max(1, iv.getThreadsForTier()));
         int modifier = modifierThreads(machine);
         if (nativeTarget(machine)) {
             // 按机器 ID 判定原有 64 线程，避免 ADD mutable 模式/部件状态改变提示口径。
@@ -153,7 +151,9 @@ public final class IvMachineScope {
             return grantGalaxyThreads(machine, batch ? batchThreads(modifier) : nativeThreads(modifier));
         }
         if (machine instanceof com.gtladd.gtladditions.api.machine.MultipleRecipesMachine multiple) {
-            return grantGalaxyThreads(machine, Math.max(1, multiple.getThread()));
+            // ADD 模式会改变并发折算；getThreads() 已经过 GalaxyThreadCapacityMixin，
+            // 这里不能再叠加一次天球线程，否则 GUI/Jade 会翻倍。
+            return Math.max(1, multiple.getThreads());
         }
         return grantGalaxyThreads(machine, batching(machine) ? upstreamBatchThreads(modifier) : nativeThreads(modifier));
     }

@@ -68,8 +68,7 @@ public final class ProcessingMachineRegistration {
                         .where(' ', Predicates.any())
                         .build())
                 .tooltipBuilder(MachineTooltips.create("large_furnace", Map.of(
-                        "tooltip.gtl_enhancedcore.large_furnace.base_parallel", new Object[]{LargeFurnaceMachine.getBaseParallel()},
-                        "tooltip.gtl_enhancedcore.large_furnace.base_threads", new Object[]{LargeFurnaceMachine.getBaseThreads()}),
+                        "tooltip.gtl_enhancedcore.large_furnace.base_parallel", new Object[]{LargeFurnaceMachine.getBaseParallel()}),
                         GTRecipeTypes.FURNACE_RECIPES))
                 .workableCasingRenderer(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
                         GTCEu.id("block/multiblock/electric_blast_furnace"))

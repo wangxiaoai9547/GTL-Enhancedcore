@@ -113,9 +113,7 @@ public final class SpecialMachineRegistration {
                         GTRecipeModifiers.PARALLEL_HATCH
                 })
                 .pattern(GTLStructures::starCoreStripper)
-                .tooltipBuilder(MachineTooltips.create("star_core_stripper", Map.of(
-                        "tooltip.gtl_enhancedcore.star_core_stripper.capacity",
-                        new Object[]{StarCoreStripperMachine.CROSS_RECIPE_THREADS}),
+                .tooltipBuilder(MachineTooltips.create("star_core_stripper", Map.of(),
                         GTLRecipeTypes.FRAGMENT_WORLD_COLLECTION))
                 .workableCasingRenderer(new ResourceLocation("gtlcore", "block/casings/iridium_casing"),
                         GTCEu.id("block/multiblock/gcym/large_extractor"))
@@ -127,7 +125,7 @@ public final class SpecialMachineRegistration {
      *
      * <p>走 GTLAdditions 官方跨配方体系（{@link HighFluxBreederReactorMachine} 继承
      * {@code GTLAddWorkableElectricParallelHatchMultipleRecipesMachine}），<b>不是</b>本模组 IV 隔离订单。
-     * 跨配方线程固定 512；并行由并行控制仓提供（{@code GTRecipeModifiers.PARALLEL_HATCH} 结算）。
+     * 跨配方线程只由结构里的线程仓提供；并行由并行控制仓提供（{@code GTRecipeModifiers.PARALLEL_HATCH} 结算）。
      *
      * <p>材质（用户指定）：主方块 = {@code gtlcore:iridium_casing}；
      * 主面外观使用铱外壳
@@ -149,9 +147,7 @@ public final class SpecialMachineRegistration {
                 // 会重复超频（对照 quantum_syphon_matrix 等 ADD 机器均只用此一个修饰器）。
                 .recipeModifier(GTRecipeModifiers.PARALLEL_HATCH)
                 .pattern(GTLStructures::highFluxBreederReactor)
-                .tooltipBuilder(MachineTooltips.create("high_flux_breeder_reactor", Map.of(
-                        "tooltip.gtl_enhancedcore.high_flux_breeder_reactor.threads",
-                        new Object[]{HighFluxBreederReactorMachine.CROSS_RECIPE_THREADS}),
+                .tooltipBuilder(MachineTooltips.create("high_flux_breeder_reactor", Map.of(),
                         GTLRecipeTypes.FISSION_REACTOR_RECIPES))
                 .workableCasingRenderer(
                         new ResourceLocation("gtlcore", "block/casings/iridium_casing"),
@@ -306,7 +302,7 @@ public final class SpecialMachineRegistration {
      * <b>取电与并行对齐 {@code gtladditions:forge_of_the_antichrist}</b>（用户 2026-10-05 指定）：
      * 控制器继承 {@link com.gtladd.gtladditions.api.machine.wireless.GTLAddWirelessWorkableElectricMultipleRecipesMachine}，
      * 由 {@code SelfWirelessNetworkHandler} 直接从放置者所属无线电网扣除 EU，不挂任何配方修饰器；
-     * 并行上限取 GTLCore {@code getMaxParallel() = Integer.MAX_VALUE}，跨配方线程为多配方逻辑默认值（128 + Ω），
+     * 并行上限取 GTLCore {@code getMaxParallel() = Integer.MAX_VALUE}，跨配方线程只由线程仓提供（+ Ω 叠加），
      * 因此可同时加工多个不同聚变配方，实际批量只受原料、输出空间与电网电力限制。
      * 不实现 forge 的连续运行预热/输出倍率/EU 折扣；正因不再继承 {@code FusionReactorMachine}，
      * 原生 {@code eu_to_start} 启动热量也不再检查。

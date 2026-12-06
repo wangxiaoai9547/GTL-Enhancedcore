@@ -24,7 +24,7 @@ import java.util.UUID;
  *   <li><b>电网抽电</b>：结构里没有能源仓，机器自带的取电容器直接从放置者所属 GTMThings 无线电网扣 EU；
  *       用数据棒可重新绑定归属。</li>
  *   <li><b>无限并行</b>：并行上限 {@code Integer.MAX_VALUE}，实际批量由原料、输出空间与电网电力决定。</li>
- *   <li><b>无限线程</b>：跨配方线程不设上限，可同时加工多个不同聚变配方。</li>
+ *   <li><b>线程</b>：跨配方线程只由结构里的线程仓提供，结构没有线程仓时按 1 条计。</li>
  * </ul>
  * 仓室：结构只接受输入/输出仓室。单批时长固定 20 tick，界面不提供修改入口。
  */
@@ -46,11 +46,6 @@ public class StellarConfinementFusionReactorMachine extends CompositeRecipesMach
 
     public StellarConfinementFusionReactorMachine(IMachineBlockEntity holder, Object... args) {
         super(holder);
-    }
-
-    @Override
-    public int crossRecipeThreads() {
-        return Integer.MAX_VALUE;
     }
 
     @Override

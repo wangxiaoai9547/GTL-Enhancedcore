@@ -93,7 +93,7 @@ public final class GalaxyNativeRecipePreparation {
     public static int threads(RecipeLogic logic) {
         if (!supports(logic)) return 0;
         var machine = logic.getMachine();
-        if (machine instanceof MultipleRecipesMachine multiple) return Math.max(1, multiple.getThread());
+        if (machine instanceof MultipleRecipesMachine multiple) return Math.max(1, multiple.getThreads());
         return GalaxyLinks.nativeMultipleRecipeThreads((WorkableElectricMultiblockMachine) machine);
     }
 }

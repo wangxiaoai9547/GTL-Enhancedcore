@@ -4,6 +4,7 @@ import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gtl.enhancedcore.common.recipe.iv.IvMachineScope;
 import com.gtl.enhancedcore.common.structure.MegastructureMaintenancePolicy;
 import com.gtl.enhancedcore.common.structure.SpaceElevatorMaintenance;
+import com.gtl.enhancedcore.common.util.HatchCapabilityTooltip;
 import com.gtl.enhancedcore.common.util.MachineTooltips;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -20,17 +21,20 @@ public abstract class IvNativeTooltipMixin {
         var definition = (MachineDefinition)(Object)this;
         var id = definition.getId();
         if (id == null) return upstream;
-        // qft 走 ADD 可变多配方路线（不是 IV 隔离）：只追加「支持跨配方并行 / 拥有 512 条跨配方线程」。
+        var decorated = iv$decorate(upstream, definition, id);
+        // 所有多方块统一按结构允许的仓室追加能力行；单方块定义会原样返回。
+        return HatchCapabilityTooltip.append(decorated, definition);
+    }
+
+    private BiConsumer<ItemStack, List<Component>> iv$decorate(
+            BiConsumer<ItemStack, List<Component>> upstream, MachineDefinition definition,
+            net.minecraft.resources.ResourceLocation id) {
+        // qft 走 ADD 可变多配方路线（不是 IV 隔离）：只追加「支持跨配方并行」。
         if (id.getNamespace().equals("gtceu") && id.getPath().equals("qft")) {
-            upstream = MachineTooltips.modifyWithRecipes(upstream, "qft", definition.getRecipeTypes());
-            return upstream;
+            return MachineTooltips.modifyWithRecipes(upstream, "qft", definition.getRecipeTypes());
         }
         if (id.getNamespace().equals("gtceu") && id.getPath().equals("wood_distillation")) {
-            String threadLine = "tooltip.gtl_enhancedcore.wood_distillation.threads";
-            upstream = MachineTooltips.modify(upstream, "wood_distillation",
-                    java.util.Map.of(threadLine,
-                            new Object[]{com.gtl.enhancedcore.common.machine.WoodDistillationMutableMachine.CROSS_RECIPE_THREADS}));
-            return upstream;
+            return MachineTooltips.modify(upstream, "wood_distillation");
         }
         if (id.getNamespace().equals("gtceu") && id.getPath().equals("eye_of_harmony")
                 || id.getNamespace().equals("gtladditions") && id.getPath().equals("arcanic_astrograph")) {
@@ -40,9 +44,7 @@ public abstract class IvNativeTooltipMixin {
         }
         // 2026-10-12：三台只加 ADD 跨配方线程（不进 IV 隔离）的机器，同样只追加 ADD 能力提示。
         if (IvMachineScope.addThreadOnly(id)) {
-            upstream = MachineTooltips.modifyWithRecipes(upstream,
-                    "add_threads", definition.getRecipeTypes());
-            return upstream;
+            return MachineTooltips.modifyWithRecipes(upstream, "add_threads", definition.getRecipeTypes());
         }
         boolean isolated = IvMachineScope.nativeTarget(id);
         boolean maintenance = MegastructureMaintenancePolicy.matches(id.getNamespace(), id.getPath());

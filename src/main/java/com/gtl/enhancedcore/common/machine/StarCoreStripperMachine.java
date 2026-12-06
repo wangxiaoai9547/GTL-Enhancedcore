@@ -5,8 +5,6 @@ import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 
 /** UHV fragment collector using ADD's composite engine and the upstream collection rates. */
 public final class StarCoreStripperMachine extends CompositeRecipesMachine {
-    /** 跨配方线程。 */
-    public static final int CROSS_RECIPE_THREADS = 128;
     /** 能耗倍率。 */
     public static final double ENERGY_MULTIPLIER = 256.0;
     /** 时长倍率。 */
@@ -14,11 +12,6 @@ public final class StarCoreStripperMachine extends CompositeRecipesMachine {
 
     public StarCoreStripperMachine(IMachineBlockEntity holder, Object... args) {
         super(holder);
-    }
-
-    @Override
-    public int crossRecipeThreads() {
-        return CROSS_RECIPE_THREADS;
     }
 
     @Override

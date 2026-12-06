@@ -35,9 +35,7 @@ public final class HydrothermalLeachingRegistration {
                 .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH,
                         GTRecipeModifiers.ELECTRIC_OVERCLOCK.apply(OverclockingLogic.NON_PERFECT_OVERCLOCK))
                 .pattern(HydrothermalLeachingComplexStructure::create)
-                .tooltipBuilder(MachineTooltips.create("hydrothermal_leaching_complex", Map.of(
-                        "tooltip.gtl_enhancedcore.hydrothermal_leaching_complex.threads",
-                        new Object[]{HydrothermalLeachingComplexMachine.CROSS_RECIPE_THREADS}), types))
+                .tooltipBuilder(MachineTooltips.create("hydrothermal_leaching_complex", Map.of(), types))
                 .workableCasingRenderer(new ResourceLocation("gtlcore", "block/casings/iridium_casing"),
                         GTLEnhancedcore.id("block/multiblock/hydrothermal_leaching_complex"))
                 .register();

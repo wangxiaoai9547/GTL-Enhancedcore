@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 /**
  * 进阶中子活化器（{@code gtceu:advanced_neutron_activator}，GTLCore 注册）。
  *
- * <p>用户 2026-10-14 指定：改为 <b>ADD 类机器</b> + 128 条 ADD 跨配方线程。
+ * <p>用户 2026-10-14 指定：改为 <b>ADD 类机器</b>；跨配方线程只由线程仓提供。
  * <b>不接入本模组的跨配方类型并行（IV 隔离订单）</b>——见 {@link AddThreadMutableMachine}。
  *
  * <p>上游该机是普通 {@code WorkableElectricMultiblockMachine}：既没有跨配方线程，也没有 Ω 线程部件通道。

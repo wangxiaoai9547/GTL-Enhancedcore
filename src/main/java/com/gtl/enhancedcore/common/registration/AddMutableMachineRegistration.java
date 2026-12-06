@@ -3,7 +3,6 @@ package com.gtl.enhancedcore.common.registration;
 import com.gtl.enhancedcore.GTLEnhancedcore;
 import com.gtl.enhancedcore.common.machine.AdvancedNeutronActivatorMutableMachine;
 import com.gtl.enhancedcore.common.machine.AdvancedSpsCraftingMutableMachine;
-import com.gtl.enhancedcore.common.machine.AddThreadMutableMachine;
 import com.gtl.enhancedcore.common.machine.QftMutableMachine;
 import com.gtl.enhancedcore.common.machine.StarUltimateForgeMutableMachine;
 import com.gtl.enhancedcore.common.machine.SuperParticleColliderMutableMachine;
@@ -45,19 +44,18 @@ public final class AddMutableMachineRegistration {
             return;
         }
         qft.setMachineSupplier(holder -> (MetaMachine) new QftMutableMachine(holder));
-        GTLEnhancedcore.LOGGER.info("qft 已接入 GTLAdditions 可变多配方逻辑（跨配方并行，线程 {}）",
-                QftMutableMachine.CROSS_RECIPE_THREADS);
+        GTLEnhancedcore.LOGGER.info("qft 已接入 GTLAdditions 可变多配方逻辑（跨配方线程由线程仓提供）");
     }
 
     /**
-     * 接入 <b>ADD 跨配方线程</b> 128 条（用户 2026-10-12 指定三台，2026-10-14 追加进阶中子活化器）。
+     * 接入 <b>ADD 跨配方线程</b>（用户 2026-10-12 指定三台，2026-10-14 追加进阶中子活化器；线程数由线程仓提供）。
      *
      * <p><b>不是</b>本模组的跨配方类型并行（IV 隔离订单）：这些机器不进
      * {@code IvMachineScope.NATIVE_IDS}，所以不会被 {@code IvNativeEngine} 接管、
      * 不会被替换结构仓室谓词、不会显示「支持跨配方类型并行」。
      *
      * <p>上游它们都是普通 {@code WorkableElectricMultiblockMachine}：既不产生跨配方线程，
-     * 也没有 Ω 线程部件通道。换成 ADD 3.3 复合型机器后，基础线程来自 128 条跨配方线程，
+     * 也没有 Ω 线程部件通道。换成 ADD 3.3 复合型机器后，基础线程只由结构里的线程仓提供，
      * 天球连接站的额外线程由 {@code GalaxyLinks.threads} 统一叠加。
      */
     private static void applyThreadStacking() {
@@ -79,8 +77,7 @@ public final class AddMutableMachineRegistration {
             return;
         }
         definition.setMachineSupplier(holder -> new com.gtl.enhancedcore.common.machine.WoodDistillationMutableMachine(holder));
-        GTLEnhancedcore.LOGGER.info("gtceu:wood_distillation 已接入 ADD 跨配方并行，线程 {} 条基准 + Ω",
-                com.gtl.enhancedcore.common.machine.WoodDistillationMutableMachine.CROSS_RECIPE_THREADS);
+        GTLEnhancedcore.LOGGER.info("gtceu:wood_distillation 已接入 ADD 跨配方并行（跨配方线程由线程仓提供）");
     }
 
     private static void applyAddThreads(MultiblockMachineDefinition definition, String path,
@@ -91,9 +88,6 @@ public final class AddMutableMachineRegistration {
             return;
         }
         definition.setMachineSupplier(factory::apply);
-        GTLEnhancedcore.LOGGER.info("{} 已接入 ADD 跨配方线程：{} 条基准 + 天球分歧引擎叠加",
-                path, NATIVE_THREADS);
+        GTLEnhancedcore.LOGGER.info("{} 已接入 ADD 跨配方线程（跨配方线程由线程仓提供，天球分歧引擎叠加）", path);
     }
-
-    private static final int NATIVE_THREADS = AddThreadMutableMachine.DEFAULT_ADD_CROSS_RECIPE_THREADS;
 }

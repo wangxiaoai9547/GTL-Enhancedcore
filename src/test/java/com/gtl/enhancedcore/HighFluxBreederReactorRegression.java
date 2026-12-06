@@ -157,8 +157,8 @@ public final class HighFluxBreederReactorRegression {
         check(base.contains("int hatch = ThreadHatchSupport.threads(this);")
                         && base.contains("if (hatch <= 0)"),
                 "No thread hatch means no thread mechanism (native behaviour), never a 1/64/128 fallback");
-        check(base.contains("SLOT_DIVISOR = 2") && base.contains("(long) hatch * SLOT_DIVISOR"),
-                "The concurrency mode doubles hatch-provided slots for the engine");
+        check(base.contains("Math.max((long) super.getThread(), hatch)"),
+                "Installed thread hatches take max(machine own, hatch) without doubling");
     }
 
     private static String source(String relative) throws Exception {

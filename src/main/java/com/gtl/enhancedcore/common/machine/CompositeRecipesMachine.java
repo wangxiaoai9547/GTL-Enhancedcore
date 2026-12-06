@@ -18,9 +18,6 @@ import com.gtl.enhancedcore.common.recipe.iv.IvMachineScope;
  */
 public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachine {
 
-    /** ADD 3.3 并发档把引擎线程按 2 条折算成 1 条并发。 */
-    private static final int SLOT_DIVISOR = 2;
-
     protected CompositeRecipesMachine(IMachineBlockEntity holder) {
         super(holder);
         // 复合配方类型扩展只对这些机器生效；IV 隔离白名单机器必须保持独立，二者不允许重叠。
@@ -90,7 +87,6 @@ public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachin
         if (hatch <= 0) {
             return 0;
         }
-        long slots = Math.max((long) super.getThread(), (long) hatch * SLOT_DIVISOR);
-        return (int) Math.min(Integer.MAX_VALUE, slots);
+        return (int) Math.min(Integer.MAX_VALUE, Math.max((long) super.getThread(), hatch));
     }
 }

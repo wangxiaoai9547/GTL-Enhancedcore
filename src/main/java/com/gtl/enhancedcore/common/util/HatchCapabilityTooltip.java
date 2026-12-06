@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.Block;
  *   <li>不是控制器格；控制器格即使被附加了仓室谓词也无法替换。</li>
  *   <li>格子本身已经是一个标准仓室槽位（能匹配能源 / 物品 / 流体 / 维护 / 并行等仓室）。</li>
  *   <li>目标能力对应的谓词是<b>专属</b>该能力（候选方块全部属于该能力），且配额未被禁用
- *       （{@code maxCount != 0}、没有正的最小数量要求）。</li>
+ *       （{@code maxCount != 0}）。</li>
  * </ul>
  *
  * <p>这样加速仓 / 超频仓 / 线程仓来自 gtlmodular 的显式结构槽位时才会出现；
@@ -165,11 +165,9 @@ public final class HatchCapabilityTooltip {
         return false;
     }
 
-    /** 谓词是否允许至少放入一个该仓室。 */
+    /** 谓词是否允许至少放入一个该仓室（{@code maxCount == 0} 表示该分支被配额禁用）。 */
     private static boolean usable(SimplePredicate predicate) {
-        if (predicate == null) return false;
-        if (predicate.maxCount == 0) return false;
-        return predicate.minCount <= 0 && predicate.minLayerCount <= 0;
+        return predicate != null && predicate.maxCount != 0;
     }
 
     private static boolean dedicated(SimplePredicate predicate, PartAbility ability) {

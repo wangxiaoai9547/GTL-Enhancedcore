@@ -64,7 +64,6 @@ public final class WirelessMachineRegistration {
                     .rotationState(RotationState.NON_Y_AXIS)
                     .tier(tier)
                     .renderer(() -> new com.gtl.enhancedcore.client.renderer.machine.WirelessChargerRenderer(tier))
-                    .hasTESR(true)
                     .tooltipBuilder(MachineTooltips.create("wireless_charger", Map.of(
                             "tooltip.gtl_enhancedcore.wireless_charger.power", new Object[]{GTValues.VN[tier]},
                             "tooltip.gtl_enhancedcore.wireless_charger.scan", new Object[]{20})))

@@ -4,6 +4,7 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gtladd.gtladditions.api.machine.MultipleRecipesTypesMachine;
+import com.gtl.enhancedcore.common.recipe.iv.IvMachineScope;
 
 /**
  * ADD 3.3 复合型机器基类（用户 2026-12-05 指定）。
@@ -22,6 +23,11 @@ public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachin
 
     protected CompositeRecipesMachine(IMachineBlockEntity holder) {
         super(holder);
+        // 复合配方类型扩展只对这些机器生效；IV 隔离白名单机器必须保持独立，二者不允许重叠。
+        var definition = holder.getDefinition();
+        var id = definition == null ? null : definition.getId();
+        assert id == null || !IvMachineScope.nativeTarget(id)
+                : "复合互斥：机器不得同时属于 CompositeRecipesMachine 与 IV 隔离白名单：" + id;
     }
 
     /**
@@ -34,6 +40,25 @@ public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachin
         var definition = getDefinition();
         var types = definition == null ? null : definition.getRecipeTypes();
         return types == null ? new GTRecipeType[0] : types;
+    }
+
+    /** 与 {@link #getMultiRecipeTypes()} 同源：超级猪咪样板总成读的是这个列表。 */
+    @Override
+    public GTRecipeType[] getRecipeTypes() {
+        return getMultiRecipeTypes();
+    }
+
+    /** 切换来源与多类型表保持一致，空表安全，越界索引按长度回绕。 */
+    @Override
+    public int getActiveRecipeType() {
+        var types = getMultiRecipeTypes();
+        return types.length == 0 ? 0 : Math.floorMod(super.getActiveRecipeType(), types.length);
+    }
+
+    @Override
+    public void setActiveRecipeType(int index) {
+        var types = getMultiRecipeTypes();
+        super.setActiveRecipeType(types.length == 0 ? 0 : Math.floorMod(index, types.length));
     }
 
     /** 空类型或越界索引都退化为 dummy，绝不让引擎在加载阶段抛异常。 */

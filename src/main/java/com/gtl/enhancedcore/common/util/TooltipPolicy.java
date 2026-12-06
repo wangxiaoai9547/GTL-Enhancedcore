@@ -96,7 +96,7 @@ public final class TooltipPolicy {
             Map.entry("hydrothermal_leaching_complex", page(
                     List.of("hydrothermal_leaching_complex.flavor",
                             "iv_cross_recipe_toggle", "supports_laser_hatch",
-                            "iv_only_super_buffer", "iv_cancel", "iv_break"), List.of())),
+                            "iv_add_mode", "iv_cancel", "iv_break"), List.of())),
             Map.entry("extreme_reactor", page(
                     List.of("extreme_reactor.flavor", "extreme_reactor.intro", "extreme_reactor.stage",
                             "extreme_reactor.generation", "extreme_reactor.fuel", "extreme_reactor.wireless",
@@ -340,7 +340,7 @@ public final class TooltipPolicy {
     }
 
     private static Layout<String> isolatedPage(String id) {
-        return page(List.of("iv_cross_recipe_toggle", id + ".intro", "iv_only_super_buffer",
+        return page(List.of("iv_cross_recipe_toggle", id + ".intro", "iv_add_mode",
                         "iv_maintenance_penalty", "iv_shared_catalysts", "iv_cancel", "iv_admission", "iv_break"),
                 List.of("iv_result", "iv_batch_progress"));
     }

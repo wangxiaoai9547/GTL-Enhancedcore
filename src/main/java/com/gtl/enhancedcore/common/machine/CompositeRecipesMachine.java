@@ -92,4 +92,18 @@ public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachin
     public boolean engineEngaged() {
         return ThreadHatchSupport.threads(this) > 0 && super.engineEngaged();
     }
+
+    /**
+     * 给 gtlmodular 的门控协议（按方法名约定，无编译期依赖）：
+     * 本机<b>本身没有</b> ADD 模式，ADD 模式页应由线程仓门控提供。
+     */
+    public boolean threadHatchGatedAddMode() {
+        return true;
+    }
+
+    /** 没装线程仓时，Jade 的「GTLAdd机器模式」行也不显示。 */
+    @Override
+    public boolean useModes() {
+        return ThreadHatchSupport.threads(this) > 0;
+    }
 }

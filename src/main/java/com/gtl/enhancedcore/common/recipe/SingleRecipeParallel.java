@@ -18,7 +18,13 @@ public final class SingleRecipeParallel {
         return machine instanceof WorkableElectricMultiblockMachine electric && galaxyRecipes(electric) >= 0;
     }
 
-    /** 同配方通道数 = 引擎实际并发槽位；并发档已按 SLOT_DIVISOR 折算，必须取 getThreads()。 */
+    /**
+     * 同配方通道数 = 引擎实际并发槽位。
+     *
+     * <p>并发档上游按 {@code SLOT_DIVISOR} 折算，必须取 {@code getThreads()}；
+     * gtlmodular 的 {@code AddThreadHatchMixin} 已把机器侧 {@code getThread()} 反向补偿成
+     * {@code 2 × 实际线程}，所以这里的值与引擎槽位数一致。
+     */
     public static long lanes(WorkableElectricMultiblockMachine machine) {
         return machine instanceof MultipleRecipesMachine multiple ? Math.max(1, multiple.getThreads()) : 1;
     }

@@ -11,8 +11,8 @@ import com.gtl.enhancedcore.common.recipe.iv.IvMachineScope;
  *
  * <p>复合型 = ADD 自带的并发引擎（{@code MultiModeRecipeLogic}）。机器注册的全部配方类型
  * 同时可用；均分 / 极限 / 并发三档由玩家在 ADD 的模式配置里自行切换。
- * 跨配方引擎的线程数只由结构里的线程仓提供（见 {@link ThreadHatchSupport}），
- * 没装线程仓时按 1 条计，不再使用任何机器自带的固定线程基准。
+ * 跨配方引擎的线程数只由结构里的线程仓提供（见 {@link ThreadHatchSupport}）；
+ * 没装线程仓时 {@link #engineEngaged()} 为 false，交回上游原生逻辑。
  *
  * <p>调度、并行分配、取电与出料全部走 ADD，本模组不再自带第二套引擎。
  */
@@ -78,15 +78,18 @@ public abstract class CompositeRecipesMachine extends MultipleRecipesTypesMachin
     }
 
     /**
-     * 引擎线程口径：装了线程仓才有线程，且 {@code max(机器自身, 仓)}；
-     * 没装线程仓返回 0（引擎门控关闭，退回原生逻辑）。
+     * 引擎门控：<b>装线程仓 + 玩家切到并发档</b>才接管。
+     *
+     * <p>{@code getThread()} 保持 ADD 上游默认值（128），不再在这里按线程仓改写 ——
+     * 线程仓的倍数补偿由 gtlmodular 的 {@code AddThreadHatchMixin} 在
+     * {@code MultipleRecipesMachine#getThread} 上统一完成，两边不会各算一次。
+     *
+     * <p>没装线程仓时直接返回 {@code false}，交回 ADD 的原生
+     * {@code createEngineFallbackLogic()}（gtlcore 多配方逻辑），
+     * 不会出现「1 条线程的空转引擎」。
      */
     @Override
-    public int getThread() {
-        int hatch = ThreadHatchSupport.threads(this);
-        if (hatch <= 0) {
-            return 0;
-        }
-        return (int) Math.min(Integer.MAX_VALUE, Math.max((long) super.getThread(), hatch));
+    public boolean engineEngaged() {
+        return ThreadHatchSupport.threads(this) > 0 && super.engineEngaged();
     }
 }
